@@ -159,7 +159,16 @@ export const UpcomingEvaluations: React.FC<UpcomingEvaluationsProps> = ({
                   )}
                 </div>
                 <div className={styles.evalWeightGroup}>
-                  <span>Peso: <strong>{ev.peso}%</strong></span>
+                  <span>
+                    Peso:{" "}
+                    {ev.peso > 0 ? (
+                      <strong>{ev.peso}%</strong>
+                    ) : (
+                      <strong style={{ color: 'var(--amber)' }} title="No define la nota final (ej: recuperatorio o regularidad)">
+                        0% (No pondera)
+                      </strong>
+                    )}
+                  </span>
                   <span style={{ color: ev.nota !== null ? 'var(--emerald)' : 'var(--amber)' }}>
                     {ev.nota !== null ? `Nota: ${ev.nota}` : 'Estado: Pendiente'}
                   </span>

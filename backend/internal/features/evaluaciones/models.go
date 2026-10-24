@@ -103,7 +103,7 @@ type CreateEvaluacionDTO struct {
 	Fecha         *string  `json:"fecha"` // ISO or YYYY-MM-DD (opcional)
 	Horario       string   `json:"horario"`
 	Nota          *float64 `json:"nota"`
-	Peso          int      `json:"peso"`
+	Peso          *int     `json:"peso"`
 	EsAprobatorio *bool    `json:"es_aprobatorio"`
 	Aula          string   `json:"aula"`
 	Modalidad     string   `json:"modalidad"`

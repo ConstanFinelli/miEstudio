@@ -154,6 +154,7 @@ export const EvaluationModal: React.FC<EvaluationModalProps> = ({
         : [];
 
       const finalFecha = sinFecha ? null : (fecha.trim() || null);
+      const finalPeso = Number.isFinite(Number(peso)) && Number(peso) >= 0 ? Math.min(100, Math.max(0, Number(peso))) : 100;
 
       if (evaluationToEdit) {
         const updated = await evaluacionesService.updateEvaluacion(evaluationToEdit.id, {
@@ -166,7 +167,7 @@ export const EvaluationModal: React.FC<EvaluationModalProps> = ({
           horario: sinFecha ? '' : (horario.trim() || '19:00'),
           aula: aula.trim() || 'A confirmar',
           modalidad,
-          peso: Number(peso) > 0 ? Number(peso) : 100,
+          peso: finalPeso,
           esAprobatorio,
           nota: parsedNota,
           temario: parsedTemario
@@ -186,7 +187,7 @@ export const EvaluationModal: React.FC<EvaluationModalProps> = ({
           horario: sinFecha ? '' : (horario.trim() || '19:00'),
           aula: aula.trim() || 'A confirmar',
           modalidad,
-          peso: Number(peso) > 0 ? Number(peso) : 100,
+          peso: finalPeso,
           esAprobatorio,
           nota: parsedNota,
           temario: parsedTemario
@@ -475,12 +476,14 @@ export const EvaluationModal: React.FC<EvaluationModalProps> = ({
             <div className={styles.fieldGroup}>
               <div className={styles.fieldLabelRow}>
                 <span>Ponderación / Peso</span>
-                <span className={styles.pesoBadge}>{peso}%</span>
+                <span className={peso === 0 ? styles.pesoBadgeZero : styles.pesoBadge}>
+                  {peso === 0 ? '0% (No pondera)' : `${peso}%`}
+                </span>
               </div>
               <div className={styles.sliderWrapper}>
                 <input
                   type="range"
-                  min="1"
+                  min="0"
                   max="100"
                   step="1"
                   className={styles.sliderInput}
@@ -492,19 +495,43 @@ export const EvaluationModal: React.FC<EvaluationModalProps> = ({
                   aria-label="Ponderación o peso en nota final"
                 />
                 <div className={styles.sliderPresetRow}>
-                  {[10, 20, 25, 33, 50, 100].map((val) => (
+                  {[0, 10, 20, 25, 33, 50, 100].map((val) => (
                     <button
                       key={val}
                       type="button"
                       className={`${styles.presetBtn} ${peso === val ? styles.presetBtnActive : ''}`}
                       onClick={() => setPeso(val)}
-                      title={`Fijar peso en ${val}%`}
+                      title={val === 0 ? 'Fijar peso en 0% (No define nota final)' : `Fijar peso en ${val}%`}
                     >
                       {val}%
                     </button>
                   ))}
                 </div>
               </div>
+
+              <label className={styles.checkboxRow} style={{ marginTop: '8px', fontSize: '12px' }}>
+                <input
+                  type="checkbox"
+                  className={styles.checkboxInput}
+                  checked={peso === 0}
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      setPeso(0);
+                    } else {
+                      setPeso(100);
+                    }
+                  }}
+                />
+                <span style={{ color: peso === 0 ? 'var(--primary)' : 'var(--text-secondary)', fontWeight: peso === 0 ? 600 : 400 }}>
+                  No pondera en la nota final
+                </span>
+              </label>
+
+              {peso === 0 && (
+                <p className={styles.zeroWeightHint}>
+                  ℹ️ Esta evaluación no afectará el promedio final de la materia (útil para instancias reemplazadas por recuperatorio o que solo acreditan regularidad).
+                </p>
+              )}
             </div>
 
             <div className={styles.fieldGroup}>

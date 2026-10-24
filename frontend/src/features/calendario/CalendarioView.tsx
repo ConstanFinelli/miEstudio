@@ -117,8 +117,9 @@ export const CalendarioView: React.FC<CalendarioViewProps> = ({
           horarioFin: "11:00",
           aula: ev.aula,
           modalidad: ev.modalidad,
-          impactoAcademico: ev.peso ? `${ev.peso}% de la nota final` : undefined,
-          esCritico: ev.esAprobatorio || ev.peso >= 30,
+          impactoAcademico:
+            ev.peso > 0 ? `${ev.peso}% de la nota final` : "No aporta a la nota final (0%)",
+          esCritico: ev.esAprobatorio || (ev.peso > 0 && ev.peso >= 30),
         };
       });
 

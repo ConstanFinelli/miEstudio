@@ -110,31 +110,24 @@ func (r *repository) RecalcularPromedioMateria(ctx context.Context, materiaID st
 
 	var totalWeighted float64
 	var totalWeight float64
-	var totalSimple float64
-	var count float64
 
 	for _, ev := range evals {
-		if ev.Nota == nil {
+		if ev.Nota == nil || ev.Peso <= 0 {
 			continue
 		}
 		peso := float64(ev.Peso)
-		if peso <= 0 {
-			peso = 1
-		}
 		totalWeighted += (*ev.Nota) * peso
 		totalWeight += peso
-		totalSimple += *ev.Nota
-		count++
 	}
 
 	var nuevoPromedio float64
 	if totalWeight > 0 {
-		nuevoPromedio = totalWeighted / totalWeight
-	} else if count > 0 {
-		nuevoPromedio = totalSimple / count
+		nuevoPromedio = math.Round((totalWeighted/totalWeight)*100) / 100
+	} else if materia.Estado == "CURSANDO" || materia.Estado == "REGULAR" {
+		nuevoPromedio = 0
+	} else {
+		return nil
 	}
-
-	nuevoPromedio = math.Round(nuevoPromedio*100) / 100
 
 	return r.db.WithContext(ctx).Model(&subjects.Materia{}).Where("id = ?", materiaID).Update("promedio", nuevoPromedio).Error
 }

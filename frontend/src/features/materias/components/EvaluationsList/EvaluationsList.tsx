@@ -22,12 +22,16 @@ export const EvaluationsList: React.FC<EvaluationsListProps> = ({
     (e) => e.nota !== null && e.nota !== undefined && !isNaN(Number(e.nota))
   );
 
-  const totalWeighted = gradedEvaluations.reduce(
-    (acc, e) => acc + Number(e.nota) * (Number(e.peso) > 0 ? Number(e.peso) : 1),
+  const weightedEvaluations = gradedEvaluations.filter(
+    (e) => Number(e.peso) > 0
+  );
+
+  const totalWeighted = weightedEvaluations.reduce(
+    (acc, e) => acc + Number(e.nota) * Number(e.peso),
     0
   );
-  const totalWeight = gradedEvaluations.reduce(
-    (acc, e) => acc + (Number(e.peso) > 0 ? Number(e.peso) : 1),
+  const totalWeight = weightedEvaluations.reduce(
+    (acc, e) => acc + Number(e.peso),
     0
   );
   const currentAvg = totalWeight > 0 ? totalWeighted / totalWeight : 0;
@@ -39,7 +43,7 @@ export const EvaluationsList: React.FC<EvaluationsListProps> = ({
           <div className={styles.evalHeaderTitle}>
             INSTANCIAS DE EVALUACIÓN ({evaluations.length} REGISTRADAS)
           </div>
-          {gradedEvaluations.length > 0 && (
+          {weightedEvaluations.length > 0 && (
             <span className={styles.avgPill}>
               Promedio ponderado: {currentAvg.toFixed(2)} / 10
             </span>
@@ -82,7 +86,13 @@ export const EvaluationsList: React.FC<EvaluationsListProps> = ({
                     <span style={{ fontStyle: "italic", opacity: 0.85 }}>Sin fecha (instancia previa)</span>
                   )}
                 </span>
-                <span>Peso: {evalItem.peso}%</span>
+                {evalItem.peso > 0 ? (
+                  <span>Peso: {evalItem.peso}%</span>
+                ) : (
+                  <span className={styles.zeroPesoBadge} title="Esta evaluación no aporta al cálculo del promedio final">
+                    Sin peso en nota final (0%)
+                  </span>
+                )}
               </div>
               <div className={styles.evalItemTitle}>{evalItem.titulo}</div>
               {Array.isArray(evalItem.temario) &&

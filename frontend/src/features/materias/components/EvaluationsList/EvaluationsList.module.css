@@ -80,6 +80,17 @@
   color: var(--text-secondary);
 }
 
+.zeroPesoBadge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--amber);
+  background: var(--amber-alpha);
+  border: 1px solid var(--amber-border);
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  font-weight: 600;
+}
+
 .scoreMax {
   font-size: 11px;
   color: var(--text-dim);

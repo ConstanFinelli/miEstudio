@@ -89,9 +89,9 @@ func (s *service) CreateEvaluacion(ctx context.Context, dto CreateEvaluacionDTO)
 			horario = horario[:20]
 		}
 	}
-	peso := dto.Peso
-	if peso <= 0 {
-		peso = 100
+	peso := 100
+	if dto.Peso != nil && *dto.Peso >= 0 {
+		peso = *dto.Peso
 	}
 	esAprobatorio := true
 	if dto.EsAprobatorio != nil {
@@ -182,7 +182,7 @@ func (s *service) UpdateEvaluacion(ctx context.Context, id string, dto UpdateEva
 	} else if dto.Nota != nil {
 		ev.Nota = dto.Nota
 	}
-	if dto.Peso != nil && *dto.Peso > 0 {
+	if dto.Peso != nil && *dto.Peso >= 0 {
 		ev.Peso = *dto.Peso
 	}
 	if dto.EsAprobatorio != nil {

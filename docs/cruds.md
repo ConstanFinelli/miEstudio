@@ -51,7 +51,7 @@ Gestión y seguimiento de exámenes, parciales y entregas prácticas.
 * `horario` (String 50, ej: "19:00 hs")
 * `aula` (String 100, ej: "Aula 304")
 * `modalidad` (Enum: "Presencial", "Virtual")
-* `peso` (Float, ponderación porcentual del examen, ej: 100 o 50)
+* `peso` (Integer, ponderación porcentual del examen, ej: 100, 50, o 0 si no aporta a la nota final ej. recuperatorio o regularización)
 * `es_aprobatorio` (Boolean)
 * `nota` (Float, Nullable)
 * `temario` (JSON Array de Strings)
