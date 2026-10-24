@@ -1,6 +1,6 @@
 import React from "react";
 import styles from "./NotesListSidebar.module.css";
-import { BookOpen, ChevronLeft, Search, Plus, Trash2 } from "lucide-react";
+import { BookOpen, ChevronLeft, Search, Plus, Trash2, CheckCircle2, Check } from "lucide-react";
 import type { ApunteNota } from "../../../../types/academic";
 
 interface NotesListSidebarProps {
@@ -13,6 +13,7 @@ interface NotesListSidebarProps {
   onSearchChange: (q: string) => void;
   onOpenNoteModal: (materiaId?: string) => void;
   onDeleteNote?: (id: string, titulo: string) => void;
+  onToggleLeido?: (id: string) => void;
   filterLabel?: string;
 }
 
@@ -26,6 +27,7 @@ export const NotesListSidebar: React.FC<NotesListSidebarProps> = ({
   onSearchChange,
   onOpenNoteModal,
   onDeleteNote,
+  onToggleLeido,
   filterLabel,
 }) => {
   if (isCollapsed) {
@@ -91,7 +93,7 @@ export const NotesListSidebar: React.FC<NotesListSidebarProps> = ({
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
-              maxWidth: "155px",
+              maxWidth: "185px",
             }}
             title={filterLabel}
           >
@@ -101,6 +103,11 @@ export const NotesListSidebar: React.FC<NotesListSidebarProps> = ({
               </strong>
             ) : null}
             {notes.length} {notes.length === 1 ? "apunte" : "apuntes"}
+            {notes.filter((n) => n.leido).length > 0 && (
+              <span style={{ color: "var(--emerald)", marginLeft: "4px" }}>
+                · {notes.filter((n) => n.leido).length} leídos
+              </span>
+            )}
           </span>
           <span style={{ cursor: "pointer", flexShrink: 0 }}>
             Cronológico ▾
@@ -170,7 +177,25 @@ export const NotesListSidebar: React.FC<NotesListSidebarProps> = ({
                 onClick={() => onSelectNote(note.id)}
               >
                 <div className={styles.noteCardTop}>
-                  <h4 className={styles.noteCardTitle}>{note.titulo}</h4>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: "6px", minWidth: 0, flex: 1 }}>
+                    {onToggleLeido && (
+                      <button
+                        type="button"
+                        className={`${styles.noteReadToggleBtn} ${note.leido ? styles.noteReadToggleBtnActive : ""}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleLeido(note.id);
+                        }}
+                        title={note.leido ? "Apunte ya leído (clic para marcar como pendiente)" : "Marcar como leído"}
+                        style={{ marginTop: "1px", flexShrink: 0 }}
+                      >
+                        {note.leido ? <CheckCircle2 size={13} color="#10b981" /> : <Check size={13} />}
+                      </button>
+                    )}
+                    <h4 className={styles.noteCardTitle} style={{ opacity: note.leido ? 0.88 : 1 }}>
+                      {note.titulo}
+                    </h4>
+                  </div>
                   <div
                     style={{
                       display: "flex",
@@ -179,6 +204,12 @@ export const NotesListSidebar: React.FC<NotesListSidebarProps> = ({
                       flexShrink: 0,
                     }}
                   >
+                    {note.leido && (
+                      <span className={styles.readBadge} title="Apunte ya leído">
+                        <CheckCircle2 size={9} />
+                        LEÍDO
+                      </span>
+                    )}
                     {isActive && (
                       <span className={styles.activeTag}>ACTIVO</span>
                     )}

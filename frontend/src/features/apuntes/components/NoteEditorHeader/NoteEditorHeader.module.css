@@ -134,6 +134,40 @@
   transform: none !important;
 }
 
+/* Mark note as read toggle button */
+.btnMarkRead {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background-color: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btnMarkRead:hover {
+  border-color: var(--emerald-border);
+  color: var(--emerald);
+  background-color: rgba(16, 185, 129, 0.08);
+}
+
+.btnMarkReadActive {
+  background-color: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #10b981 !important;
+  font-weight: 600;
+}
+
+.btnMarkReadActive:hover {
+  background-color: rgba(16, 185, 129, 0.22);
+  border-color: #10b981;
+}
+
 /* Export Dropdown */
 .exportContainer {
   position: relative;

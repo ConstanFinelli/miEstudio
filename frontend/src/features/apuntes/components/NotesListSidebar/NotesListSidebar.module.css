@@ -178,6 +178,46 @@
   color: var(--red);
 }
 
+.readBadge {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  background-color: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+}
+
+.noteReadToggleBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  border-radius: var(--radius-xs);
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.noteCard:hover .noteReadToggleBtn {
+  opacity: 0.9;
+}
+
+.noteReadToggleBtn:hover {
+  color: #10b981 !important;
+  background-color: rgba(16, 185, 129, 0.12);
+}
+
+.noteReadToggleBtnActive {
+  color: #10b981;
+}
+
 .noteCardExcerpt {
   font-size: 11px;
   color: var(--text-muted);

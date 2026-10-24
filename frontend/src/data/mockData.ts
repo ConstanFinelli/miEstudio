@@ -450,6 +450,7 @@ export const mockApuntes: ApunteNota[] = [
     tiempoLecturaMin: 6,
     palabras: 2140,
     esActivo: true,
+    leido: true,
     contenidoMarkdown: `
 > [!IMPORTANT]
 > **REGLA CRÍTICA PARA EL 1ER PARCIAL**
@@ -506,6 +507,7 @@ type RaftNode struct {
     fechaModificacion: '17 Abr',
     tiempoLecturaMin: 4,
     palabras: 1420,
+    leido: false,
     contenidoMarkdown: `## RPC y Protocol Buffers\n\nProtocol Buffers ofrece compresión estricta basada en tags y tipos de datos enteros en zigzag.`
   },
   {
@@ -519,6 +521,7 @@ type RaftNode struct {
     fechaModificacion: '12 Abr',
     tiempoLecturaMin: 5,
     palabras: 1750,
+    leido: true,
     contenidoMarkdown: `## Relojes Lógicos de Lamport\n\nSi $a \\to b$, entonces $L(a) < L(b)$.`
   },
   {
@@ -532,6 +535,7 @@ type RaftNode struct {
     fechaModificacion: '05 Abr',
     tiempoLecturaMin: 3,
     palabras: 980,
+    leido: false,
     contenidoMarkdown: `## Teorema CAP\n\nEn presencia de partición de red ($P$), el sistema debe elegir entre Consistencia ($C$) o Disponibilidad ($A$).`
   }
 ];
@@ -605,6 +609,8 @@ export const mockMateriales: MaterialEstudio[] = [
     archivoUrl: '/docs/stitch/sample.pdf',
     tamanioBytes: 1840000,
     cantPaginas: 18,
+    paginaActual: 5,
+    leido: false,
     fechaSubida: '10 Abr 2025'
   },
   {
@@ -617,6 +623,8 @@ export const mockMateriales: MaterialEstudio[] = [
     archivoUrl: '/docs/stitch/sample.pdf',
     tamanioBytes: 480000,
     cantPaginas: 8,
+    paginaActual: 8,
+    leido: true,
     fechaSubida: '15 Abr 2025'
   },
   {
@@ -629,6 +637,8 @@ export const mockMateriales: MaterialEstudio[] = [
     archivoUrl: '/docs/stitch/sample.pdf',
     tamanioBytes: 950000,
     cantPaginas: 6,
+    paginaActual: 1,
+    leido: false,
     fechaSubida: '18 Abr 2025'
   }
 ];

@@ -13,16 +13,26 @@ import {
   ChevronDown,
   ChevronRight,
   BookOpen,
+  CheckCircle2,
+  Check,
 } from "lucide-react";
 import type {
   MaterialEstudio,
   CategoriaMaterial,
 } from "../../../../types/academic";
+import { materialesService } from "../../../../services";
 
 interface MaterialsManagerProps {
   materials: MaterialEstudio[];
   materiaNombre: string;
-  onViewPdf: (title: string, url: string, cantPaginas?: number) => void;
+  onViewPdf: (
+    title: string,
+    url: string,
+    cantPaginas?: number,
+    materialId?: string,
+    initialPage?: number,
+    isLeido?: boolean,
+  ) => void;
   onOpenUploadModal: () => void;
   onEditMaterial?: (material: MaterialEstudio) => void;
   onDeleteMaterial?: (id: string, titulo: string) => void;
@@ -138,6 +148,14 @@ export const MaterialsManager: React.FC<MaterialsManagerProps> = ({
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
+  const handleToggleLeido = async (id: string, nextLeido: boolean) => {
+    try {
+      await materialesService.updateMaterial(id, { leido: nextLeido });
+    } catch (err) {
+      console.error("Error al actualizar estado leído del material:", err);
+    }
+  };
+
   const renderMaterialCard = (mat: MaterialEstudio) => (
     <div key={mat.id} className={styles.materialCardItem}>
       <div className={styles.materialLeft}>
@@ -153,6 +171,15 @@ export const MaterialsManager: React.FC<MaterialsManagerProps> = ({
             {viewMode === "CATEGORIAS" && mat.unidad && (
               <span className={styles.unitTagBadge}>{mat.unidad}</span>
             )}
+            {mat.leido ? (
+              <span className={styles.readBadge} title="Documento ya leído">
+                <CheckCircle2 size={10} /> LEÍDO
+              </span>
+            ) : mat.paginaActual && mat.paginaActual > 1 ? (
+              <span className={styles.readingPageBadge} title={`Leyendo página ${mat.paginaActual}`}>
+                Pág. {mat.paginaActual}{mat.cantPaginas ? `/${mat.cantPaginas}` : ""}
+              </span>
+            ) : null}
           </div>
           <div className={styles.materialMeta}>
             <span>{mat.archivoNombre}</span> ·{" "}
@@ -170,8 +197,26 @@ export const MaterialsManager: React.FC<MaterialsManagerProps> = ({
 
       <div className={styles.materialActions}>
         <button
+          type="button"
+          className={`${styles.btnMarkRead} ${mat.leido ? styles.btnMarkReadActive : ""}`}
+          onClick={() => handleToggleLeido(mat.id, !mat.leido)}
+          title={mat.leido ? "Documento ya leído (clic para marcar como pendiente)" : "Marcar documento como leído"}
+        >
+          {mat.leido ? <CheckCircle2 size={13} /> : <Check size={13} />}
+        </button>
+
+        <button
           className={`${styles.btnActionLight} ${styles.btnActionWithIcon}`}
-          onClick={() => onViewPdf(mat.titulo, mat.archivoUrl, mat.cantPaginas)}
+          onClick={() =>
+            onViewPdf(
+              mat.titulo,
+              mat.archivoUrl,
+              mat.cantPaginas,
+              mat.id,
+              mat.paginaActual || 1,
+              mat.leido,
+            )
+          }
           title="Abrir visor de lectura"
         >
           <Eye size={13} />

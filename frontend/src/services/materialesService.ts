@@ -95,10 +95,23 @@ export const materialesService = {
 
   async updateMaterial(
     id: string,
-    updates: { titulo?: string; categoria?: MaterialEstudio['categoria']; unidad?: string }
+    updates: {
+      titulo?: string;
+      categoria?: MaterialEstudio['categoria'];
+      unidad?: string;
+      paginaActual?: number;
+      leido?: boolean;
+    }
   ): Promise<MaterialEstudio> {
     try {
-      const updatedDTO = await apiClient.put<MaterialDTO>(`/materiales/${id}`, updates);
+      const payload: Record<string, unknown> = {};
+      if (updates.titulo !== undefined) payload.titulo = updates.titulo;
+      if (updates.categoria !== undefined) payload.categoria = updates.categoria;
+      if (updates.unidad !== undefined) payload.unidad = updates.unidad;
+      if (updates.paginaActual !== undefined) payload.pagina_actual = updates.paginaActual;
+      if (updates.leido !== undefined) payload.leido = updates.leido;
+
+      const updatedDTO = await apiClient.put<MaterialDTO>(`/materiales/${id}`, payload);
       const updated = materialMapper.toMaterial(updatedDTO);
       localMateriales = localMateriales.map(m => (m.id === id ? { ...m, ...updated } : m));
       window.dispatchEvent(new CustomEvent('materiales:updated', { detail: updated }));
@@ -111,7 +124,9 @@ export const materialesService = {
             ...m,
             titulo: updates.titulo ?? m.titulo,
             categoria: updates.categoria ?? m.categoria,
-            unidad: updates.unidad !== undefined ? updates.unidad : m.unidad
+            unidad: updates.unidad !== undefined ? updates.unidad : m.unidad,
+            paginaActual: updates.paginaActual !== undefined ? updates.paginaActual : (m.paginaActual || 1),
+            leido: updates.leido !== undefined ? updates.leido : (m.leido || false)
           };
         });
         const found = localMateriales.find(m => m.id === id);

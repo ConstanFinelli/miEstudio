@@ -37,7 +37,14 @@ interface MateriasViewProps {
   onEditEvaluation?: (evaluation: InstanciaEvaluacion) => void;
   onOpenNoteModal?: (materiaId?: string) => void;
   onOpenMateriaModal?: () => void;
-  onViewPdf: (title: string, url: string, cantPaginas?: number) => void;
+  onViewPdf: (
+    title: string,
+    url: string,
+    cantPaginas?: number,
+    materialId?: string,
+    initialPage?: number,
+    isLeido?: boolean,
+  ) => void;
 }
 
 export const MateriasView: React.FC<MateriasViewProps> = ({

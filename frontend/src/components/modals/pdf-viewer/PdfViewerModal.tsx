@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import styles from './PdfViewerModal.module.css';
 import {
   X,
@@ -7,9 +7,11 @@ import {
   ZoomIn,
   ZoomOut,
   BookOpen,
-  ExternalLink
+  ExternalLink,
+  CheckCircle2,
+  Check
 } from 'lucide-react';
-import { getAuthenticatedFileUrl } from '../../../services';
+import { getAuthenticatedFileUrl, materialesService } from '../../../services';
 
 interface PdfViewerModalProps {
   isOpen: boolean;
@@ -17,6 +19,9 @@ interface PdfViewerModalProps {
   pdfTitle: string;
   pdfUrl?: string;
   cantPaginas?: number;
+  materialId?: string;
+  initialPage?: number;
+  isLeido?: boolean;
   onOpenSplitNote?: () => void;
 }
 
@@ -26,15 +31,62 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
   pdfTitle,
   pdfUrl,
   cantPaginas,
+  materialId,
+  initialPage = 1,
+  isLeido = false,
   onOpenSplitNote
 }) => {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState<number>(initialPage || 1);
+  const [pageInput, setPageInput] = useState<string>(String(initialPage || 1));
+  const [leidoState, setLeidoState] = useState<boolean>(Boolean(isLeido));
   const totalPages = cantPaginas || 18;
   const [zoom, setZoom] = useState(100);
+  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      const p = initialPage || 1;
+      setPage(p);
+      setPageInput(String(p));
+      setLeidoState(Boolean(isLeido));
+    }
+  }, [isOpen, initialPage, isLeido]);
 
   if (!isOpen) return null;
 
-  const authPdfUrl = getAuthenticatedFileUrl(pdfUrl);
+  const handlePageChange = (newPage: number) => {
+    const maxPage = cantPaginas || 9999;
+    const clamped = Math.max(1, Math.min(newPage, maxPage));
+    setPage(clamped);
+    setPageInput(String(clamped));
+
+    if (materialId) {
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = setTimeout(async () => {
+        try {
+          await materialesService.updateMaterial(materialId, { paginaActual: clamped });
+        } catch (err) {
+          console.error('Error al guardar página actual:', err);
+        }
+      }, 500);
+    }
+  };
+
+  const handleToggleLeido = async () => {
+    const nextLeido = !leidoState;
+    setLeidoState(nextLeido);
+    if (materialId) {
+      try {
+        await materialesService.updateMaterial(materialId, { leido: nextLeido });
+      } catch (err) {
+        console.error('Error al actualizar estado leído:', err);
+        setLeidoState(!nextLeido);
+      }
+    }
+  };
+
+  const rawPdfUrl = getAuthenticatedFileUrl(pdfUrl);
+  const authPdfUrl = rawPdfUrl ? `${rawPdfUrl}#page=${page}` : '';
 
   return (
     <div className={styles.overlay} onClick={onClose}>
@@ -58,37 +110,86 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {/* Page & Zoom controls only when no native iframe URL is active */}
-            {!authPdfUrl && (
-              <>
-                <div className={styles.controlPill}>
-                  <button
-                    className={styles.iconBtn}
-                    disabled={page <= 1}
-                    onClick={() => setPage(p => Math.max(1, p - 1))}
-                  >
-                    <ChevronLeft size={14} />
-                  </button>
-                  <span>{page} / {totalPages}</span>
-                  <button
-                    className={styles.iconBtn}
-                    disabled={page >= totalPages}
-                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  >
-                    <ChevronRight size={14} />
-                  </button>
-                </div>
+            {/* Page Marker Controls (for both native PDF iframe and paper canvas) */}
+            <div className={styles.controlPill} title="Página que estás leyendo (se guarda automáticamente)">
+              <button
+                className={styles.iconBtn}
+                disabled={page <= 1}
+                onClick={() => handlePageChange(page - 1)}
+                title="Página anterior"
+              >
+                <ChevronLeft size={14} />
+              </button>
 
-                <div className={styles.controlPill}>
-                  <button className={styles.iconBtn} onClick={() => setZoom(z => Math.max(50, z - 10))}>
-                    <ZoomOut size={13} />
-                  </button>
-                  <span>{zoom}%</span>
-                  <button className={styles.iconBtn} onClick={() => setZoom(z => Math.min(200, z + 10))}>
-                    <ZoomIn size={13} />
-                  </button>
-                </div>
-              </>
+              <span style={{ fontSize: '10px', color: 'var(--text-dim)' }}>Pág.</span>
+              <input
+                type="text"
+                className={styles.pageInput}
+                value={pageInput}
+                onChange={(e) => {
+                  setPageInput(e.target.value);
+                  const parsed = parseInt(e.target.value, 10);
+                  if (!isNaN(parsed) && parsed >= 1) {
+                    handlePageChange(parsed);
+                  }
+                }}
+                onBlur={() => {
+                  const parsed = parseInt(pageInput, 10);
+                  if (isNaN(parsed) || parsed < 1) {
+                    setPageInput(String(page));
+                  } else {
+                    handlePageChange(parsed);
+                  }
+                }}
+                title="Escribí el número de página que estás leyendo"
+              />
+              <span style={{ fontSize: '10px', color: 'var(--text-dim)' }}>/ {totalPages}</span>
+
+              <button
+                className={styles.iconBtn}
+                disabled={page >= totalPages}
+                onClick={() => handlePageChange(page + 1)}
+                title="Página siguiente"
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
+
+            {/* Mark as read button */}
+            <button
+              type="button"
+              className={`${styles.btnMarkRead} ${leidoState ? styles.btnMarkReadActive : ''}`}
+              onClick={handleToggleLeido}
+              title={
+                leidoState
+                  ? 'Documento ya leído. Clic para marcar como pendiente.'
+                  : 'Marcar este documento como ya leído'
+              }
+            >
+              {leidoState ? (
+                <>
+                  <CheckCircle2 size={13} color="#10b981" />
+                  <span>Leído</span>
+                </>
+              ) : (
+                <>
+                  <Check size={13} />
+                  <span>Marcar leído</span>
+                </>
+              )}
+            </button>
+
+            {/* Zoom controls only when no native iframe URL is active */}
+            {!authPdfUrl && (
+              <div className={styles.controlPill}>
+                <button className={styles.iconBtn} onClick={() => setZoom(z => Math.max(50, z - 10))}>
+                  <ZoomOut size={13} />
+                </button>
+                <span>{zoom}%</span>
+                <button className={styles.iconBtn} onClick={() => setZoom(z => Math.min(200, z + 10))}>
+                  <ZoomIn size={13} />
+                </button>
+              </div>
             )}
 
             {authPdfUrl && (
@@ -129,6 +230,19 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Progress bar */}
+        {cantPaginas && (
+          <div className={styles.progressBarContainer}>
+            <div
+              className={`${styles.progressBar} ${leidoState ? styles.progressBarRead : ''}`}
+              style={{
+                width: `${Math.min(100, Math.max(4, (page / cantPaginas) * 100))}%`
+              }}
+              title={`Progreso: ${Math.round((page / cantPaginas) * 100)}% (Pág. ${page} de ${cantPaginas})`}
+            />
+          </div>
+        )}
 
         {/* Real PDF iframe or Paper Document Canvas */}
         {authPdfUrl ? (

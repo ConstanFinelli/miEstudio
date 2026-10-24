@@ -19,6 +19,7 @@ type Apunte struct {
 	Resumen       string            `gorm:"type:text" json:"resumen"`
 	Etiquetas     string            `gorm:"type:text" json:"-"` // Almacenado como JSON string en DB
 	Tags          []string          `gorm:"-" json:"etiquetas"` // Serializado hacia el frontend
+	Leido         bool              `gorm:"default:false" json:"leido"`
 	CreatedAt     time.Time         `json:"created_at"`
 	UpdatedAt     time.Time         `json:"updated_at"`
 	DeletedAt     gorm.DeletedAt    `gorm:"index" json:"-"`
@@ -32,6 +33,7 @@ type CreateApunteDTO struct {
 	Carpeta   string   `json:"carpeta"`
 	Resumen   string   `json:"resumen"`
 	Etiquetas []string `json:"etiquetas"`
+	Leido     bool     `json:"leido"`
 }
 
 type UpdateApunteDTO struct {
@@ -40,4 +42,5 @@ type UpdateApunteDTO struct {
 	Carpeta   *string   `json:"carpeta"`
 	Resumen   *string   `json:"resumen"`
 	Etiquetas *[]string `json:"etiquetas"`
+	Leido     *bool     `json:"leido"`
 }

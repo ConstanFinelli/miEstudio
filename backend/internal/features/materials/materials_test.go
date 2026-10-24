@@ -133,6 +133,23 @@ func TestUploadAndStreamMaterial(t *testing.T) {
 		t.Errorf("expected content %s, got %s", string(pdfContent), string(downloaded))
 	}
 
+	// Test Update PaginaActual & Leido
+	newPage := 14
+	isLeido := true
+	updatedMat, err := svc.UpdateMaterial(ctx, uploaded.ID, UpdateMaterialDTO{
+		PaginaActual: &newPage,
+		Leido:        &isLeido,
+	})
+	if err != nil {
+		t.Fatalf("failed to update material: %v", err)
+	}
+	if updatedMat.PaginaActual != 14 {
+		t.Errorf("expected PaginaActual 14, got %d", updatedMat.PaginaActual)
+	}
+	if !updatedMat.Leido {
+		t.Errorf("expected Leido true, got false")
+	}
+
 	// Test DeleteMaterial
 	if err := svc.DeleteMaterial(ctx, uploaded.ID); err != nil {
 		t.Fatalf("failed to delete material: %v", err)

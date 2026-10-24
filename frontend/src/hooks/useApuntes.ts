@@ -76,6 +76,12 @@ export const useApuntes = (materiaId?: string) => {
     window.dispatchEvent(new CustomEvent("apuntes:updated"));
   };
 
+  const toggleLeido = async (id: string) => {
+    const note = apuntes.find((a) => a.id === id);
+    if (!note) return null;
+    return await updateApunte(id, { leido: !note.leido });
+  };
+
   return {
     apuntes,
     selectedApunte,
@@ -86,6 +92,7 @@ export const useApuntes = (materiaId?: string) => {
     createApunte,
     updateApunte,
     deleteApunte,
+    toggleLeido,
   };
 };
 

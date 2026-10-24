@@ -85,6 +85,7 @@ export interface ApunteDTO {
   carpeta?: string;
   resumen?: string;
   etiquetas: string[];
+  leido?: boolean;
   created_at?: string;
   updated_at?: string;
 }
@@ -118,6 +119,8 @@ export interface MaterialDTO {
   mime_type: string;
   tamanio_bytes: number;
   cant_paginas?: number | null;
+  pagina_actual?: number;
+  leido?: boolean;
   created_at?: string;
   updated_at?: string;
 }

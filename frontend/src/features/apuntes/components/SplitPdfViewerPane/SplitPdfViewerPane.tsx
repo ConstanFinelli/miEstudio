@@ -1,6 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import styles from './SplitPdfViewerPane.module.css';
-import { X, ExternalLink, UploadCloud, FileText, Loader2, Sparkles } from 'lucide-react';
+import {
+  X,
+  ExternalLink,
+  UploadCloud,
+  FileText,
+  Loader2,
+  Sparkles,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle2,
+  Check
+} from 'lucide-react';
 import type { MaterialEstudio } from '../../../../types/academic';
 import { materialesService, getAuthenticatedFileUrl } from '../../../../services';
 
@@ -26,6 +37,10 @@ export const SplitPdfViewerPane: React.FC<SplitPdfViewerPaneProps> = ({
   const [materials, setMaterials] = useState<MaterialEstudio[]>([]);
   const [internalDocId, setInternalDocId] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [isLeido, setIsLeido] = useState<boolean>(false);
+  const [pageInput, setPageInput] = useState<string>('1');
+  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const selectedDocId = externalDocId !== undefined ? externalDocId : internalDocId;
 
@@ -88,11 +103,53 @@ export const SplitPdfViewerPane: React.FC<SplitPdfViewerPaneProps> = ({
 
   const selectedDoc = materials.find(m => m.id === selectedDocId) || materials[0] || null;
 
+  // Sync state whenever selectedDoc changes
+  useEffect(() => {
+    if (selectedDoc) {
+      const pageToUse = selectedDoc.paginaActual || 1;
+      setCurrentPage(pageToUse);
+      setPageInput(String(pageToUse));
+      setIsLeido(Boolean(selectedDoc.leido));
+    }
+  }, [selectedDoc?.id, selectedDoc?.paginaActual, selectedDoc?.leido]);
+
+  const handlePageChange = (newPage: number) => {
+    if (!selectedDoc) return;
+    const maxPage = selectedDoc.cantPaginas || 9999;
+    const clamped = Math.max(1, Math.min(newPage, maxPage));
+    setCurrentPage(clamped);
+    setPageInput(String(clamped));
+
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = setTimeout(async () => {
+      try {
+        await materialesService.updateMaterial(selectedDoc.id, { paginaActual: clamped });
+      } catch (err) {
+        console.error('Error al guardar página actual:', err);
+      }
+    }, 500);
+  };
+
+  const handleToggleLeido = async () => {
+    if (!selectedDoc) return;
+    const nextLeido = !isLeido;
+    setIsLeido(nextLeido);
+    try {
+      await materialesService.updateMaterial(selectedDoc.id, { leido: nextLeido });
+    } catch (err) {
+      console.error('Error al actualizar estado leído del documento:', err);
+      setIsLeido(!nextLeido);
+    }
+  };
+
+  const authPdfUrl = selectedDoc?.archivoUrl ? getAuthenticatedFileUrl(selectedDoc.archivoUrl) : '';
+  const iframeSrc = authPdfUrl ? `${authPdfUrl}#page=${currentPage}` : '';
+
   return (
     <div className={styles.pdfPane} style={{ flex: 1, minWidth: '420px' }}>
       {/* Top Header Bar */}
       <div className={styles.pdfHeader}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
           <span
             style={{
               background: 'var(--primary)',
@@ -134,6 +191,88 @@ export const SplitPdfViewerPane: React.FC<SplitPdfViewerPaneProps> = ({
               Documentos de Cátedra
             </span>
           )}
+
+          {/* Reading Page Marker & Leído controls */}
+          {selectedDoc && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: '2px' }}>
+              <div
+                className={styles.readingControlPill}
+                title="Página que estás leyendo (se guarda automáticamente)"
+              >
+                <button
+                  type="button"
+                  className={styles.pageNavBtn}
+                  disabled={currentPage <= 1}
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  title="Página anterior"
+                >
+                  <ChevronLeft size={13} />
+                </button>
+
+                <span style={{ fontSize: '10px', color: 'var(--text-dim)' }}>Pág.</span>
+                <input
+                  type="text"
+                  className={styles.pageInput}
+                  value={pageInput}
+                  onChange={(e) => {
+                    setPageInput(e.target.value);
+                    const parsed = parseInt(e.target.value, 10);
+                    if (!isNaN(parsed) && parsed >= 1) {
+                      handlePageChange(parsed);
+                    }
+                  }}
+                  onBlur={() => {
+                    const parsed = parseInt(pageInput, 10);
+                    if (isNaN(parsed) || parsed < 1) {
+                      setPageInput(String(currentPage));
+                    } else {
+                      handlePageChange(parsed);
+                    }
+                  }}
+                  title="Escribí el número de página que estás leyendo"
+                />
+
+                {selectedDoc.cantPaginas ? (
+                  <span style={{ fontSize: '10px', color: 'var(--text-dim)' }}>
+                    / {selectedDoc.cantPaginas}
+                  </span>
+                ) : null}
+
+                <button
+                  type="button"
+                  className={styles.pageNavBtn}
+                  disabled={Boolean(selectedDoc.cantPaginas && currentPage >= selectedDoc.cantPaginas)}
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  title="Página siguiente"
+                >
+                  <ChevronRight size={13} />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className={`${styles.btnMarkRead} ${isLeido ? styles.btnMarkReadActive : ''}`}
+                onClick={handleToggleLeido}
+                title={
+                  isLeido
+                    ? 'Documento ya leído. Clic para marcar como pendiente.'
+                    : 'Marcar este documento como ya leído'
+                }
+              >
+                {isLeido ? (
+                  <>
+                    <CheckCircle2 size={12} color="#10b981" />
+                    <span>Leído</span>
+                  </>
+                ) : (
+                  <>
+                    <Check size={12} />
+                    <span>Marcar leído</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -170,7 +309,7 @@ export const SplitPdfViewerPane: React.FC<SplitPdfViewerPaneProps> = ({
 
           {selectedDoc?.archivoUrl && (
             <a
-              href={getAuthenticatedFileUrl(selectedDoc.archivoUrl)}
+              href={iframeSrc || getAuthenticatedFileUrl(selectedDoc.archivoUrl)}
               target="_blank"
               rel="noreferrer"
               className={styles.toolBtn}
@@ -192,6 +331,19 @@ export const SplitPdfViewerPane: React.FC<SplitPdfViewerPaneProps> = ({
         </div>
       </div>
 
+      {/* Reading Progress Bar */}
+      {selectedDoc?.cantPaginas && (
+        <div className={styles.progressBarContainer}>
+          <div
+            className={`${styles.progressBar} ${isLeido ? styles.progressBarRead : ''}`}
+            style={{
+              width: `${Math.min(100, Math.max(4, (currentPage / selectedDoc.cantPaginas) * 100))}%`
+            }}
+            title={`Progreso de lectura: ${Math.round((currentPage / selectedDoc.cantPaginas) * 100)}% (Pág. ${currentPage} de ${selectedDoc.cantPaginas})`}
+          />
+        </div>
+      )}
+
       {/* Reader / Iframe Area */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, backgroundColor: 'var(--surface-2)' }}>
         {isLoading ? (
@@ -211,7 +363,7 @@ export const SplitPdfViewerPane: React.FC<SplitPdfViewerPaneProps> = ({
           </div>
         ) : selectedDoc?.archivoUrl ? (
           <iframe
-            src={getAuthenticatedFileUrl(selectedDoc.archivoUrl)}
+            src={iframeSrc}
             className={styles.splitPdfIframe}
             title={selectedDoc.titulo}
           />

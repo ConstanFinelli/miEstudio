@@ -30,6 +30,7 @@ export const apunteMapper = {
         dto.updated_at || dto.created_at || new Date().toISOString(),
       tiempoLecturaMin: readingTime,
       palabras: wordCount,
+      leido: Boolean(dto.leido),
     };
   },
 
@@ -42,6 +43,7 @@ export const apunteMapper = {
       carpeta: apunte.carpeta,
       resumen: apunte.resumen,
       etiquetas: apunte.tags,
+      leido: apunte.leido,
     };
   },
 };

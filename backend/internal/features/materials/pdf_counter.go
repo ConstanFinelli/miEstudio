@@ -36,9 +36,21 @@ func CountPDFPagesFromReader(rs io.ReadSeeker) (int, error) {
 		return 0, io.ErrUnexpectedEOF
 	}
 
-	conf := model.NewDefaultConfiguration()
-	conf.ValidationMode = model.ValidationRelaxed
-	count, pErr := api.PageCount(rs, conf)
+	var count int
+	var pErr error
+
+	// Safely attempt pdfcpu with panic recovery (e.g. in restricted environments)
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				// Handled panic from pdfcpu configuration/model init
+			}
+		}()
+		conf := model.NewDefaultConfiguration()
+		conf.ValidationMode = model.ValidationRelaxed
+		count, pErr = api.PageCount(rs, conf)
+	}()
+
 	if pErr == nil && count > 0 {
 		return count, nil
 	}

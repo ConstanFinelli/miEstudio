@@ -104,3 +104,33 @@ func TestNotesService_ImageUploadAndGet(t *testing.T) {
 		t.Errorf("expected error for non-image file upload, got nil")
 	}
 }
+
+func TestNotesService_CreateAndUpdateLeido(t *testing.T) {
+	repo := newMockNotesRepo()
+	service := NewService(repo, nil)
+	ctx := context.Background()
+
+	created, err := service.CreateApunte(ctx, CreateApunteDTO{
+		MateriaID: "mat-1",
+		Titulo:    "Apunte de Prueba",
+		Contenido: "# Contenido",
+		Leido:     false,
+	})
+	if err != nil {
+		t.Fatalf("CreateApunte failed: %v", err)
+	}
+	if created.Leido {
+		t.Errorf("expected Leido=false, got true")
+	}
+
+	leidoTrue := true
+	updated, err := service.UpdateApunte(ctx, created.ID, UpdateApunteDTO{
+		Leido: &leidoTrue,
+	})
+	if err != nil {
+		t.Fatalf("UpdateApunte failed: %v", err)
+	}
+	if !updated.Leido {
+		t.Errorf("expected Leido=true after update, got false")
+	}
+}

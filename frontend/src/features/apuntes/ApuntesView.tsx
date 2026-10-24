@@ -32,6 +32,7 @@ export const ApuntesView: React.FC<ApuntesViewProps> = ({
     setSelectedApunte,
     updateApunte,
     deleteApunte,
+    toggleLeido,
   } = useApuntes();
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
@@ -352,6 +353,7 @@ export const ApuntesView: React.FC<ApuntesViewProps> = ({
         onSearchChange={setSearchQuery}
         onOpenNoteModal={handleCreateNoteForCurrentFolder}
         onDeleteNote={handleDeleteRequest}
+        onToggleLeido={toggleLeido}
       />
 
       {/* 3. Right Editor / Visualizer Column */}
@@ -368,6 +370,7 @@ export const ApuntesView: React.FC<ApuntesViewProps> = ({
           showAiPane={showAiPane}
           onToggleAiPane={handleToggleAiPane}
           onDeleteNote={handleDeleteRequest}
+          onToggleLeido={() => activeNote && toggleLeido(activeNote.id)}
         />
 
         {/* Formatting Toolbar */}

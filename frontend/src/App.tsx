@@ -40,6 +40,9 @@ export const App: React.FC = () => {
     title: string;
     url: string;
     cantPaginas?: number;
+    materialId?: string;
+    initialPage?: number;
+    isLeido?: boolean;
   } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -105,7 +108,9 @@ export const App: React.FC = () => {
                         setIsMateriaModalOpen(true);
                       }}
                       onOpenNoteModal={handleOpenNoteModal}
-                      onViewPdf={(title, url, cantPaginas) => setActivePdf({ title, url, cantPaginas })}
+                      onViewPdf={(title, url, cantPaginas, materialId, initialPage, isLeido) =>
+                        setActivePdf({ title, url, cantPaginas, materialId, initialPage, isLeido })
+                      }
                     />
                   }
                 />
@@ -194,6 +199,9 @@ export const App: React.FC = () => {
                 pdfTitle={activePdf?.title || ""}
                 pdfUrl={activePdf?.url}
                 cantPaginas={activePdf?.cantPaginas}
+                materialId={activePdf?.materialId}
+                initialPage={activePdf?.initialPage}
+                isLeido={activePdf?.isLeido}
                 onOpenSplitNote={() => {
                   setActivePdf(null);
                   navigate("/apuntes");

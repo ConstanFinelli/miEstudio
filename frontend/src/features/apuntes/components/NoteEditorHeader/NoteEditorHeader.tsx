@@ -13,6 +13,8 @@ import {
   FileCode,
   Printer,
   Archive,
+  CheckCircle2,
+  Check,
 } from "lucide-react";
 import type { ApunteNota } from "../../../../types/academic";
 import {
@@ -33,6 +35,7 @@ interface NoteEditorHeaderProps {
   showAiPane?: boolean;
   onToggleAiPane?: () => void;
   onDeleteNote?: (id: string, titulo: string) => void;
+  onToggleLeido?: () => void;
 }
 
 export const NoteEditorHeader: React.FC<NoteEditorHeaderProps> = ({
@@ -46,6 +49,7 @@ export const NoteEditorHeader: React.FC<NoteEditorHeaderProps> = ({
   showAiPane,
   onToggleAiPane,
   onDeleteNote,
+  onToggleLeido,
 }) => {
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
@@ -122,6 +126,32 @@ export const NoteEditorHeader: React.FC<NoteEditorHeaderProps> = ({
             <span>Split</span>
           </button>
         </div>
+
+        {/* Mark as read toggle button */}
+        {onToggleLeido && hasActiveNote && (
+          <button
+            type="button"
+            className={`${styles.btnMarkRead} ${activeNote?.leido ? styles.btnMarkReadActive : ""}`}
+            onClick={onToggleLeido}
+            title={
+              activeNote?.leido
+                ? "Apunte marcado como leído. Clic para marcar como pendiente de lectura."
+                : "Marcar este apunte como ya leído"
+            }
+          >
+            {activeNote?.leido ? (
+              <>
+                <CheckCircle2 size={13} color="#10b981" />
+                <span>Leído</span>
+              </>
+            ) : (
+              <>
+                <Check size={13} />
+                <span>Marcar leído</span>
+              </>
+            )}
+          </button>
+        )}
 
         {/* AI Copilot Mode Toggle Button */}
         {onToggleAiPane && (

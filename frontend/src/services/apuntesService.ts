@@ -62,6 +62,7 @@ export const apuntesService = {
         fechaModificacion: new Date().toISOString(),
         tiempoLecturaMin: Math.max(1, Math.ceil(wordCount / 200)),
         palabras: wordCount,
+        leido: apunte.leido || false,
       };
       localApuntes.unshift(newApunte);
       return newApunte;

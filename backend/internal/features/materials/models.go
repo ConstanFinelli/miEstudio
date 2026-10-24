@@ -18,13 +18,17 @@ type Material struct {
 	MimeType              string         `gorm:"type:varchar(100);default:'application/pdf'" json:"mime_type"`
 	TamanioBytes          int64          `gorm:"not null" json:"tamanio_bytes"`
 	CantPaginas           *int           `json:"cant_paginas"`
+	PaginaActual          int            `gorm:"default:1" json:"pagina_actual"`
+	Leido                 bool           `gorm:"default:false" json:"leido"`
 	CreatedAt             time.Time      `json:"created_at"`
 	UpdatedAt             time.Time      `json:"updated_at"`
 	DeletedAt             gorm.DeletedAt `gorm:"index" json:"-"`
 }
 
 type UpdateMaterialDTO struct {
-	Titulo    *string `json:"titulo"`
-	Categoria *string `json:"categoria"`
-	Unidad    *string `json:"unidad"`
+	Titulo       *string `json:"titulo"`
+	Categoria    *string `json:"categoria"`
+	Unidad       *string `json:"unidad"`
+	PaginaActual *int    `json:"pagina_actual"`
+	Leido        *bool   `json:"leido"`
 }

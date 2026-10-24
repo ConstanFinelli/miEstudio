@@ -101,6 +101,7 @@ export interface ApunteNota {
   tiempoLecturaMin: number;
   palabras: number;
   esActivo?: boolean;
+  leido?: boolean;
 }
 
 export interface EventoCalendario {
@@ -131,6 +132,8 @@ export interface MaterialEstudio {
   archivoUrl: string;
   tamanioBytes: number;
   cantPaginas?: number;
+  paginaActual?: number;
+  leido?: boolean;
   fechaSubida: string;
 }
 

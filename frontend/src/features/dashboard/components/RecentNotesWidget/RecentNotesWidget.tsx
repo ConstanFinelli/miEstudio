@@ -1,6 +1,6 @@
 import React from 'react';
 import styles from './RecentNotesWidget.module.css';
-import { BookOpen, ExternalLink } from 'lucide-react';
+import { BookOpen, ExternalLink, CheckCircle2 } from 'lucide-react';
 import { useApuntes } from '../../../../hooks';
 
 interface RecentNotesWidgetProps {
@@ -39,6 +39,24 @@ export const RecentNotesWidget: React.FC<RecentNotesWidgetProps> = ({ onGoToApun
             <div key={note.id} className={styles.recentNoteItem} onClick={onGoToApuntes}>
               <div className={styles.recentNoteMeta}>
                 <span className={styles.recentNoteSubject}>{note.materiaNombre.toUpperCase()}</span>
+                {note.leido && (
+                  <span
+                    style={{
+                      fontFamily: "var(--font-mono)",
+                      fontSize: "9px",
+                      color: "#10b981",
+                      backgroundColor: "rgba(16, 185, 129, 0.12)",
+                      padding: "1px 5px",
+                      borderRadius: "3px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "2px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <CheckCircle2 size={9} /> LEÍDO
+                  </span>
+                )}
                 <span className={styles.recentNoteDate}>
                   {new Date(note.fechaModificacion).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}
                 </span>

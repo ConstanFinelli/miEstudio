@@ -114,6 +114,7 @@ func (s *service) CreateApunte(ctx context.Context, dto CreateApunteDTO) (*Apunt
 		Resumen:   dto.Resumen,
 		Etiquetas: tagsJSON,
 		Tags:      dto.Etiquetas,
+		Leido:     dto.Leido,
 	}
 	if apunte.Tags == nil {
 		apunte.Tags = []string{}
@@ -154,6 +155,9 @@ func (s *service) UpdateApunte(ctx context.Context, id string, dto UpdateApunteD
 	}
 	if dto.Resumen != nil {
 		apunte.Resumen = *dto.Resumen
+	}
+	if dto.Leido != nil {
+		apunte.Leido = *dto.Leido
 	}
 	if dto.Etiquetas != nil {
 		apunte.Tags = *dto.Etiquetas

@@ -138,6 +138,8 @@ func (s *service) UploadMaterial(ctx context.Context, usuarioID, materiaID, titu
 		MimeType:              mimeType,
 		TamanioBytes:          size,
 		CantPaginas:           cantPaginas,
+		PaginaActual:          1,
+		Leido:                 false,
 	}
 
 	if err := s.repo.Create(ctx, material); err != nil {
@@ -162,6 +164,12 @@ func (s *service) UpdateMaterial(ctx context.Context, id string, dto UpdateMater
 	}
 	if dto.Unidad != nil {
 		mat.Unidad = *dto.Unidad
+	}
+	if dto.PaginaActual != nil {
+		mat.PaginaActual = *dto.PaginaActual
+	}
+	if dto.Leido != nil {
+		mat.Leido = *dto.Leido
 	}
 
 	if err := s.repo.Update(ctx, mat); err != nil {

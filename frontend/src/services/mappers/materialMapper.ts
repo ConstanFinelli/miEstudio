@@ -32,6 +32,8 @@ export const materialMapper = {
       archivoUrl: fileUrl,
       tamanioBytes: dto.tamanio_bytes,
       cantPaginas: dto.cant_paginas != null ? dto.cant_paginas : undefined,
+      paginaActual: dto.pagina_actual || 1,
+      leido: Boolean(dto.leido),
       fechaSubida: dto.created_at
         ? new Date(dto.created_at).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' })
         : new Date().toLocaleDateString('es-AR')
@@ -48,7 +50,9 @@ export const materialMapper = {
       archivo_nombre_original: material.archivoNombre,
       archivo_path: material.archivoUrl,
       tamanio_bytes: material.tamanioBytes,
-      cant_paginas: material.cantPaginas
+      cant_paginas: material.cantPaginas,
+      pagina_actual: material.paginaActual,
+      leido: material.leido
     };
   }
 };

@@ -81,7 +81,13 @@ export const useMateriales = (materiaId?: string) => {
 
   const updateMaterial = async (
     id: string,
-    updates: { titulo?: string; categoria?: MaterialEstudio['categoria']; unidad?: string }
+    updates: {
+      titulo?: string;
+      categoria?: MaterialEstudio['categoria'];
+      unidad?: string;
+      paginaActual?: number;
+      leido?: boolean;
+    }
   ) => {
     const updated = await materialesService.updateMaterial(id, updates);
     setMateriales(prev => prev.map(m => (m.id === id ? updated : m)));
