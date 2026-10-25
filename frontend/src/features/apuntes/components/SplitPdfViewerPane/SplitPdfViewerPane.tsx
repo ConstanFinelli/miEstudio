@@ -9,11 +9,14 @@ import {
   Sparkles,
   ChevronLeft,
   ChevronRight,
+  ZoomIn,
+  ZoomOut,
   CheckCircle2,
   Check
 } from 'lucide-react';
 import type { MaterialEstudio } from '../../../../types/academic';
 import { materialesService, getAuthenticatedFileUrl } from '../../../../services';
+import { PdfDocumentViewer } from '../../../../components/common/PdfViewer';
 
 interface SplitPdfViewerPaneProps {
   onClose: () => void;
@@ -40,6 +43,7 @@ export const SplitPdfViewerPane: React.FC<SplitPdfViewerPaneProps> = ({
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [isLeido, setIsLeido] = useState<boolean>(false);
   const [pageInput, setPageInput] = useState<string>('1');
+  const [zoom, setZoom] = useState<number>(100);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const selectedDocId = externalDocId !== undefined ? externalDocId : internalDocId;
@@ -308,6 +312,32 @@ export const SplitPdfViewerPane: React.FC<SplitPdfViewerPaneProps> = ({
           )}
 
           {selectedDoc?.archivoUrl && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
+              <button
+                type="button"
+                className={styles.toolBtn}
+                onClick={() => setZoom((z) => Math.max(50, z - 10))}
+                title="Reducir zoom"
+                style={{ padding: '3px 5px' }}
+              >
+                <ZoomOut size={12} />
+              </button>
+              <span style={{ fontSize: '10px', color: 'var(--text-dim)', minWidth: '32px', textAlign: 'center' }}>
+                {zoom}%
+              </span>
+              <button
+                type="button"
+                className={styles.toolBtn}
+                onClick={() => setZoom((z) => Math.min(200, z + 10))}
+                title="Aumentar zoom"
+                style={{ padding: '3px 5px' }}
+              >
+                <ZoomIn size={12} />
+              </button>
+            </div>
+          )}
+
+          {selectedDoc?.archivoUrl && (
             <a
               href={iframeSrc || getAuthenticatedFileUrl(selectedDoc.archivoUrl)}
               target="_blank"
@@ -362,10 +392,24 @@ export const SplitPdfViewerPane: React.FC<SplitPdfViewerPaneProps> = ({
             <span style={{ fontSize: '12px' }}>Cargando documentos de cátedra...</span>
           </div>
         ) : selectedDoc?.archivoUrl ? (
-          <iframe
-            src={iframeSrc}
-            className={styles.splitPdfIframe}
-            title={selectedDoc.titulo}
+          <PdfDocumentViewer
+            url={authPdfUrl}
+            initialPage={selectedDoc.paginaActual || 1}
+            currentPage={currentPage}
+            zoom={zoom}
+            onPageChange={(scrolledPage) => {
+              handlePageChange(scrolledPage);
+            }}
+            onTotalPagesLoaded={(loadedTotal) => {
+              if (loadedTotal && (!selectedDoc.cantPaginas || selectedDoc.cantPaginas !== loadedTotal)) {
+                setMaterials((prev) =>
+                  prev.map((m) =>
+                    m.id === selectedDoc.id ? { ...m, cantPaginas: loadedTotal } : m
+                  )
+                );
+              }
+            }}
+            fallbackIframeSrc={iframeSrc}
           />
         ) : (
           <div

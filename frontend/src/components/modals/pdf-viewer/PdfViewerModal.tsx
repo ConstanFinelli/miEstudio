@@ -12,6 +12,7 @@ import {
   Check
 } from 'lucide-react';
 import { getAuthenticatedFileUrl, materialesService } from '../../../services';
+import { PdfDocumentViewer } from '../../common/PdfViewer';
 
 interface PdfViewerModalProps {
   isOpen: boolean;
@@ -39,7 +40,8 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
   const [page, setPage] = useState<number>(initialPage || 1);
   const [pageInput, setPageInput] = useState<string>(String(initialPage || 1));
   const [leidoState, setLeidoState] = useState<boolean>(Boolean(isLeido));
-  const totalPages = cantPaginas || 18;
+  const [detectedTotalPages, setDetectedTotalPages] = useState<number | undefined>(cantPaginas);
+  const totalPages = detectedTotalPages || cantPaginas || 18;
   const [zoom, setZoom] = useState(100);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -49,13 +51,16 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
       setPage(p);
       setPageInput(String(p));
       setLeidoState(Boolean(isLeido));
+      if (cantPaginas) {
+        setDetectedTotalPages(cantPaginas);
+      }
     }
-  }, [isOpen, initialPage, isLeido]);
+  }, [isOpen, initialPage, isLeido, cantPaginas]);
 
   if (!isOpen) return null;
 
   const handlePageChange = (newPage: number) => {
-    const maxPage = cantPaginas || 9999;
+    const maxPage = totalPages || 9999;
     const clamped = Math.max(1, Math.min(newPage, maxPage));
     setPage(clamped);
     setPageInput(String(clamped));
@@ -179,18 +184,24 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
               )}
             </button>
 
-            {/* Zoom controls only when no native iframe URL is active */}
-            {!authPdfUrl && (
-              <div className={styles.controlPill}>
-                <button className={styles.iconBtn} onClick={() => setZoom(z => Math.max(50, z - 10))}>
-                  <ZoomOut size={13} />
-                </button>
-                <span>{zoom}%</span>
-                <button className={styles.iconBtn} onClick={() => setZoom(z => Math.min(200, z + 10))}>
-                  <ZoomIn size={13} />
-                </button>
-              </div>
-            )}
+            {/* Zoom controls */}
+            <div className={styles.controlPill}>
+              <button
+                className={styles.iconBtn}
+                onClick={() => setZoom(z => Math.max(50, z - 10))}
+                title="Reducir zoom"
+              >
+                <ZoomOut size={13} />
+              </button>
+              <span>{zoom}%</span>
+              <button
+                className={styles.iconBtn}
+                onClick={() => setZoom(z => Math.min(200, z + 10))}
+                title="Aumentar zoom"
+              >
+                <ZoomIn size={13} />
+              </button>
+            </div>
 
             {authPdfUrl && (
               <a
@@ -232,27 +243,35 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
         </div>
 
         {/* Progress bar */}
-        {cantPaginas && (
+        {totalPages && (
           <div className={styles.progressBarContainer}>
             <div
               className={`${styles.progressBar} ${leidoState ? styles.progressBarRead : ''}`}
               style={{
-                width: `${Math.min(100, Math.max(4, (page / cantPaginas) * 100))}%`
+                width: `${Math.min(100, Math.max(4, (page / totalPages) * 100))}%`
               }}
-              title={`Progreso: ${Math.round((page / cantPaginas) * 100)}% (Pág. ${page} de ${cantPaginas})`}
+              title={`Progreso: ${Math.round((page / totalPages) * 100)}% (Pág. ${page} de ${totalPages})`}
             />
           </div>
         )}
 
-        {/* Real PDF iframe or Paper Document Canvas */}
-        {authPdfUrl ? (
-          <div className={styles.iframeContainer}>
-            <iframe
-              src={authPdfUrl}
-              className={styles.pdfIframe}
-              title={pdfTitle}
-            />
-          </div>
+        {/* Real PDF dynamic reader with real-time page scroll tracking, or Paper Document Canvas */}
+        {rawPdfUrl ? (
+          <PdfDocumentViewer
+            url={rawPdfUrl}
+            initialPage={initialPage}
+            currentPage={page}
+            zoom={zoom}
+            onPageChange={(scrolledPage) => {
+              handlePageChange(scrolledPage);
+            }}
+            onTotalPagesLoaded={(loadedTotal) => {
+              if (loadedTotal && loadedTotal !== detectedTotalPages) {
+                setDetectedTotalPages(loadedTotal);
+              }
+            }}
+            fallbackIframeSrc={authPdfUrl}
+          />
         ) : (
           <div className={styles.canvasArea}>
             <div
