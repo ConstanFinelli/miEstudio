@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams, useLocation } from "react-router-dom";
 import styles from "./MateriasView.module.css";
 import { BookOpen, Plus, Sparkles } from "lucide-react";
@@ -143,12 +143,16 @@ export const MateriasView: React.FC<MateriasViewProps> = ({
     }
   }, [queryMateriaId, isMateriasLoading, materias, activeCarrera?.id, selectCarrera]);
 
+  const lastHandledQueryMateriaIdRef = useRef<string | null>(null);
+
   // Sincronizar materia seleccionada si viene por URL query param (?materiaId=...) o router state
   useEffect(() => {
     if (!queryMateriaId || materias.length === 0) return;
+    if (lastHandledQueryMateriaIdRef.current === queryMateriaId) return;
 
     const target = materias.find((m) => m.id === queryMateriaId);
     if (target) {
+      lastHandledQueryMateriaIdRef.current = queryMateriaId;
       setSelectedMateriaId(target.id);
       // Asegurar que ningún filtro activo oculte la materia requerida
       if (selectedEstado !== "TODOS" && target.estado !== selectedEstado) {
@@ -164,7 +168,25 @@ export const MateriasView: React.FC<MateriasViewProps> = ({
         setSearchQuery("");
       }
     }
-  }, [queryMateriaId, materias]);
+  }, [queryMateriaId, materias, selectedEstado, selectedYear, selectedCuatri, searchQuery]);
+
+  // Mantener sincronizado el query param en la URL con la materia seleccionada
+  useEffect(() => {
+    if (selectedMateriaId) {
+      lastHandledQueryMateriaIdRef.current = selectedMateriaId;
+      const currentParam = searchParams.get("materiaId");
+      if (currentParam !== selectedMateriaId) {
+        setSearchParams(
+          (prev) => {
+            const next = new URLSearchParams(prev);
+            next.set("materiaId", selectedMateriaId);
+            return next;
+          },
+          { replace: true }
+        );
+      }
+    }
+  }, [selectedMateriaId, searchParams, setSearchParams]);
 
   const handleDeleteMateria = async (id: string, nombre: string) => {
     const confirmDelete = window.confirm(
@@ -364,6 +386,7 @@ export const MateriasView: React.FC<MateriasViewProps> = ({
           materias={filteredMaterias}
           selectedMateriaId={selectedMateria?.id || ""}
           onSelectMateria={(id) => {
+            lastHandledQueryMateriaIdRef.current = id;
             setSelectedMateriaId(id);
             setSearchParams({ materiaId: id }, { replace: true });
           }}

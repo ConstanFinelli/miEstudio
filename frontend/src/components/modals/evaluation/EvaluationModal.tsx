@@ -67,7 +67,8 @@ export const EvaluationModal: React.FC<EvaluationModalProps> = ({
     setFilterCuatri('TODOS');
 
     if (evaluationToEdit) {
-      setMateriaId(evaluationToEdit.materiaId || '');
+      const resolvedMateriaId = evaluationToEdit.materiaId || initialMateriaId || '';
+      setMateriaId(resolvedMateriaId);
       setTitulo(evaluationToEdit.titulo || '');
       setTipo(evaluationToEdit.tipo || 'PARCIAL');
       const hasDate = Boolean(evaluationToEdit.fecha);
@@ -134,7 +135,10 @@ export const EvaluationModal: React.FC<EvaluationModalProps> = ({
 
   if (!isOpen) return null;
 
-  const selectedMat = materias.find(m => m.id === materiaId) || filteredMaterias[0] || materias[0];
+  const targetMateriaId = materiaId || evaluationToEdit?.materiaId || initialMateriaId || '';
+  const selectedMat =
+    materias.find(m => m.id === targetMateriaId) ||
+    (evaluationToEdit ? undefined : (filteredMaterias[0] || materias[0]));
 
   const handleTypeChange = (newTipo: TipoEvaluacion) => {
     setTipo(newTipo);
@@ -146,8 +150,9 @@ export const EvaluationModal: React.FC<EvaluationModalProps> = ({
 
     try {
       setIsSubmitting(true);
-      const materiaNombre = selectedMat?.nombre || customMateria.trim() || 'Materia General';
-      const materiaCodigo = selectedMat?.codigo || 'GEN';
+      const resolvedMateriaId = targetMateriaId || selectedMat?.id || evaluationToEdit?.materiaId || '';
+      const materiaNombre = selectedMat?.nombre || evaluationToEdit?.materiaNombre || customMateria.trim() || 'Materia General';
+      const materiaCodigo = selectedMat?.codigo || evaluationToEdit?.materiaCodigo || 'GEN';
       const parsedNota = nota.trim() !== '' && !isNaN(Number(nota)) ? Number(nota) : null;
       const parsedTemario = temarioText.trim()
         ? temarioText.split(',').map(t => t.trim()).filter(Boolean)
@@ -158,7 +163,7 @@ export const EvaluationModal: React.FC<EvaluationModalProps> = ({
 
       if (evaluationToEdit) {
         const updated = await evaluacionesService.updateEvaluacion(evaluationToEdit.id, {
-          materiaId: selectedMat?.id || evaluationToEdit.materiaId,
+          materiaId: resolvedMateriaId,
           materiaNombre,
           materiaCodigo,
           titulo: titulo.trim(),
@@ -225,7 +230,13 @@ export const EvaluationModal: React.FC<EvaluationModalProps> = ({
             <span className={styles.tagBadge}>
               {evaluationToEdit ? 'EDITAR EVALUACIÓN' : 'EVALUACIÓN'}
             </span>
-            <span>{selectedMat ? selectedMat.nombre.toUpperCase() : 'NUEVA INSTANCIA'}</span>
+            <span>
+              {selectedMat
+                ? selectedMat.nombre.toUpperCase()
+                : evaluationToEdit
+                  ? (evaluationToEdit.materiaNombre || 'EVALUACIÓN').toUpperCase()
+                  : 'NUEVA INSTANCIA'}
+            </span>
           </div>
           <button className={styles.closeBtn} onClick={onClose} title="Cerrar (Esc)">
             <X size={14} />
@@ -301,7 +312,7 @@ export const EvaluationModal: React.FC<EvaluationModalProps> = ({
             {filteredMaterias.length > 0 ? (
               <select
                 className={styles.fieldInput}
-                value={materiaId || filteredMaterias[0]?.id || ''}
+                value={targetMateriaId || filteredMaterias[0]?.id || ''}
                 onChange={(e) => setMateriaId(e.target.value)}
               >
                 {[1, 2, 3, 4, 5, 6].map(yr => {

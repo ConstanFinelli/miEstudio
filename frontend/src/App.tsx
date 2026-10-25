@@ -101,6 +101,7 @@ export const App: React.FC = () => {
                       onOpenEvaluationModal={handleOpenEvaluationModal}
                       onEditEvaluation={(evaluation) => {
                         setEvaluationToEdit(evaluation);
+                        setEvaluationInitialMateriaId(evaluation.materiaId);
                         setIsEvaluationModalOpen(true);
                       }}
                       onOpenMateriaModal={() => {
