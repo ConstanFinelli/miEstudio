@@ -110,7 +110,7 @@ export const SplitPdfViewerPane: React.FC<SplitPdfViewerPaneProps> = ({
   // Sync state whenever selectedDoc changes
   useEffect(() => {
     if (selectedDoc) {
-      const pageToUse = selectedDoc.paginaActual || 1;
+      const pageToUse = Math.max(1, selectedDoc.paginaActual || 1);
       setCurrentPage(pageToUse);
       setPageInput(String(pageToUse));
       setIsLeido(Boolean(selectedDoc.leido));
@@ -219,10 +219,18 @@ export const SplitPdfViewerPane: React.FC<SplitPdfViewerPaneProps> = ({
                   className={styles.pageInput}
                   value={pageInput}
                   onChange={(e) => {
-                    setPageInput(e.target.value);
-                    const parsed = parseInt(e.target.value, 10);
-                    if (!isNaN(parsed) && parsed >= 1) {
-                      handlePageChange(parsed);
+                    const val = e.target.value;
+                    if (val === '' || /^\d+$/.test(val)) {
+                      setPageInput(val);
+                      const parsed = parseInt(val, 10);
+                      if (!isNaN(parsed) && parsed >= 1) {
+                        handlePageChange(parsed);
+                      }
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      (e.target as HTMLInputElement).blur();
                     }
                   }}
                   onBlur={() => {

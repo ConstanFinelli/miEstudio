@@ -37,8 +37,9 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
   isLeido = false,
   onOpenSplitNote
 }) => {
-  const [page, setPage] = useState<number>(initialPage || 1);
-  const [pageInput, setPageInput] = useState<string>(String(initialPage || 1));
+  const safeInitialPage = Math.max(1, initialPage || 1);
+  const [page, setPage] = useState<number>(safeInitialPage);
+  const [pageInput, setPageInput] = useState<string>(String(safeInitialPage));
   const [leidoState, setLeidoState] = useState<boolean>(Boolean(isLeido));
   const [detectedTotalPages, setDetectedTotalPages] = useState<number | undefined>(cantPaginas);
   const totalPages = detectedTotalPages || cantPaginas || 18;
@@ -47,7 +48,7 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      const p = initialPage || 1;
+      const p = Math.max(1, initialPage || 1);
       setPage(p);
       setPageInput(String(p));
       setLeidoState(Boolean(isLeido));
@@ -132,10 +133,18 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
                 className={styles.pageInput}
                 value={pageInput}
                 onChange={(e) => {
-                  setPageInput(e.target.value);
-                  const parsed = parseInt(e.target.value, 10);
-                  if (!isNaN(parsed) && parsed >= 1) {
-                    handlePageChange(parsed);
+                  const val = e.target.value;
+                  if (val === '' || /^\d+$/.test(val)) {
+                    setPageInput(val);
+                    const parsed = parseInt(val, 10);
+                    if (!isNaN(parsed) && parsed >= 1) {
+                      handlePageChange(parsed);
+                    }
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    (e.target as HTMLInputElement).blur();
                   }
                 }}
                 onBlur={() => {
