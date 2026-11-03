@@ -23,6 +23,63 @@
   min-width: 0;
 }
 
+.noteHeaderWrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.noteTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.noteDocTitleClickable {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: var(--radius-xs);
+  padding: 2px 6px;
+  margin: -2px -6px;
+  transition: all 0.15s ease;
+}
+
+.noteDocTitleClickable:hover {
+  background-color: var(--surface-2);
+  color: var(--primary);
+}
+
+.noteTitlePencilBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--text-muted);
+  background-color: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  padding: 2px 6px;
+  opacity: 0.6;
+  transition: all 0.15s ease;
+  vertical-align: middle;
+}
+
+.noteDocTitleClickable:hover .noteTitlePencilBadge {
+  opacity: 1;
+  border-color: var(--primary-border);
+  color: var(--primary);
+  background-color: var(--primary-alpha);
+}
+
+.noteTitlePencilText {
+  display: inline;
+}
+
 .docMetaGroup {
   display: flex;
   flex-direction: column;

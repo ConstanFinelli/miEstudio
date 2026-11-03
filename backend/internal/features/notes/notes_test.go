@@ -133,4 +133,25 @@ func TestNotesService_CreateAndUpdateLeido(t *testing.T) {
 	if !updated.Leido {
 		t.Errorf("expected Leido=true after update, got false")
 	}
+
+	// Test renaming note (Titulo)
+	newTitle := "Apunte Renombrado con Nuevo Enfoque"
+	renamed, err := service.UpdateApunte(ctx, created.ID, UpdateApunteDTO{
+		Titulo: &newTitle,
+	})
+	if err != nil {
+		t.Fatalf("UpdateApunte for Titulo failed: %v", err)
+	}
+	if renamed.Titulo != newTitle {
+		t.Errorf("expected Titulo=%q, got %q", newTitle, renamed.Titulo)
+	}
+
+	// Test reject empty title
+	emptyTitle := "   "
+	_, err = service.UpdateApunte(ctx, created.ID, UpdateApunteDTO{
+		Titulo: &emptyTitle,
+	})
+	if err == nil {
+		t.Errorf("expected error when renaming note with empty string, got nil")
+	}
 }

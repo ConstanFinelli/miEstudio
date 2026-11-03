@@ -145,7 +145,11 @@ func (s *service) UpdateApunte(ctx context.Context, id string, dto UpdateApunteD
 	}
 
 	if dto.Titulo != nil {
-		apunte.Titulo = *dto.Titulo
+		trimmed := strings.TrimSpace(*dto.Titulo)
+		if trimmed == "" {
+			return nil, errors.New("el título del apunte no puede estar vacío")
+		}
+		apunte.Titulo = trimmed
 	}
 	if dto.Contenido != nil {
 		apunte.Contenido = *dto.Contenido

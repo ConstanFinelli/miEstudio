@@ -6,6 +6,7 @@ import {
   Columns,
   BookOpen,
   Trash2,
+  Pencil,
   Sparkles,
   Download,
   ChevronDown,
@@ -35,6 +36,7 @@ interface NoteEditorHeaderProps {
   showAiPane?: boolean;
   onToggleAiPane?: () => void;
   onDeleteNote?: (id: string, titulo: string) => void;
+  onRenameNote?: (id: string, currentTitulo: string) => void;
   onToggleLeido?: () => void;
 }
 
@@ -49,6 +51,7 @@ export const NoteEditorHeader: React.FC<NoteEditorHeaderProps> = ({
   showAiPane,
   onToggleAiPane,
   onDeleteNote,
+  onRenameNote,
   onToggleLeido,
 }) => {
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
@@ -97,6 +100,20 @@ export const NoteEditorHeader: React.FC<NoteEditorHeaderProps> = ({
           <>
             <span>/</span>
             <span>{activeNote.carpeta}</span>
+          </>
+        )}
+        {hasActiveNote && activeNote && (
+          <>
+            <span>/</span>
+            <button
+              type="button"
+              className={styles.breadcrumbTitleBtn}
+              onClick={() => onRenameNote?.(activeNote.id, activeNote.titulo)}
+              title={`Clic para cambiar el nombre a "${activeNote.titulo}"`}
+            >
+              <span className={styles.breadcrumbTitleText}>{activeNote.titulo}</span>
+              <Pencil size={10} className={styles.pencilIcon} />
+            </button>
           </>
         )}
       </div>
@@ -298,6 +315,19 @@ export const NoteEditorHeader: React.FC<NoteEditorHeaderProps> = ({
           <BookOpen size={12} />
           <span>{showPdfSplit ? "Cerrar PDF" : "Ver PDF"}</span>
         </button>
+
+        {hasActiveNote && onRenameNote && activeNote && (
+          <button
+            type="button"
+            className={styles.btnNewFolder}
+            style={{ width: "auto", padding: "4px 8px" }}
+            onClick={() => onRenameNote(activeNote.id, activeNote.titulo)}
+            title={`Cambiar nombre del apunte actual ("${activeNote.titulo}")`}
+          >
+            <Pencil size={12} />
+            <span>Renombrar</span>
+          </button>
+        )}
 
         {activeNote && onDeleteNote && (
           <button

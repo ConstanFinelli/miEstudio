@@ -61,6 +61,9 @@ export const useApuntes = (materiaId?: string) => {
     setSelectedApunte((curr) =>
       curr?.id === id ? { ...curr, ...updated } : curr,
     );
+    window.dispatchEvent(
+      new CustomEvent("apuntes:updated", { detail: updated }),
+    );
     return updated;
   };
 

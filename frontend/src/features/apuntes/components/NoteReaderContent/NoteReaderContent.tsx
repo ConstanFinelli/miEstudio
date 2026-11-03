@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import styles from './NoteReaderContent.module.css';
-import { Flame, Check, Copy, FileText, Plus, Maximize2, ImageOff, X } from 'lucide-react';
+import { Flame, Check, Copy, FileText, Plus, Maximize2, ImageOff, X, Pencil } from 'lucide-react';
 import katex from 'katex';
 import type { ApunteNota } from '../../../../types/academic';
 import { apuntesService } from '../../../../services/apuntesService';
@@ -13,6 +13,7 @@ interface NoteReaderContentProps {
   onRegisterInsert?: (
     inserter: (prefix: string, suffix?: string, defaultText?: string) => void
   ) => void;
+  onRenameNote?: (id: string, currentTitulo: string) => void;
 }
 
 // Helper to render inline formatting: **bold**, `code`, $katex$, and inline images
@@ -245,7 +246,8 @@ export const NoteReaderContent: React.FC<NoteReaderContentProps> = ({
   viewMode,
   onOpenNoteModal,
   onContentChange,
-  onRegisterInsert
+  onRegisterInsert,
+  onRenameNote
 }) => {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [zoomedImage, setZoomedImage] = useState<{ src: string; alt?: string } | null>(null);
@@ -887,16 +889,53 @@ export const NoteReaderContent: React.FC<NoteReaderContentProps> = ({
               }
             }}
           >
+            <div className={styles.noteHeaderWrapper} style={{ marginBottom: '6px' }}>
+              <div className={styles.noteTitleRow}>
+                <h1
+                  className={`${styles.noteDocTitle} ${onRenameNote ? styles.noteDocTitleClickable : ''}`}
+                  style={{ fontSize: '22px' }}
+                  onClick={() => onRenameNote?.(activeNote.id, activeNote.titulo)}
+                  title={onRenameNote ? `Clic para cambiar el nombre de "${activeNote.titulo}"` : undefined}
+                >
+                  <span># {activeNote.titulo}</span>
+                  {onRenameNote && (
+                    <span className={styles.noteTitlePencilBadge} title="Cambiar nombre">
+                      <Pencil size={12} />
+                      <span className={styles.noteTitlePencilText}>Renombrar</span>
+                    </span>
+                  )}
+                </h1>
+              </div>
+              <div className={styles.docMetaGroup} style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: '6px', fontSize: '11px' }}>
+                <div>Materia: <strong>{activeNote.materiaNombre}</strong> · <strong>{activeNote.evaluacionNombre || activeNote.carpeta || 'General'}</strong></div>
+              </div>
+            </div>
             {renderBlocksList()}
           </div>
         </div>
       ) : viewMode === 'markdown' ? (
         /* Modo Markdown Completo */
         <div className={styles.editorScrollArea} style={{ flex: 1, position: 'relative' }}>
-          <h1 className={styles.noteDocTitle}># {activeNote.titulo}</h1>
-          <div className={styles.docMetaGroup}>
-            <div>Materia: <strong>{activeNote.materiaNombre}</strong></div>
-            <div>Evaluación: <strong>{activeNote.evaluacionNombre || activeNote.carpeta || 'General'}</strong></div>
+          <div className={styles.noteHeaderWrapper}>
+            <div className={styles.noteTitleRow}>
+              <h1
+                className={`${styles.noteDocTitle} ${onRenameNote ? styles.noteDocTitleClickable : ''}`}
+                onClick={() => onRenameNote?.(activeNote.id, activeNote.titulo)}
+                title={onRenameNote ? `Clic para cambiar el nombre de "${activeNote.titulo}"` : undefined}
+              >
+                <span># {activeNote.titulo}</span>
+                {onRenameNote && (
+                  <span className={styles.noteTitlePencilBadge} title="Cambiar nombre">
+                    <Pencil size={14} />
+                    <span className={styles.noteTitlePencilText}>Renombrar</span>
+                  </span>
+                )}
+              </h1>
+            </div>
+            <div className={styles.docMetaGroup}>
+              <div>Materia: <strong>{activeNote.materiaNombre}</strong></div>
+              <div>Evaluación: <strong>{activeNote.evaluacionNombre || activeNote.carpeta || 'General'}</strong></div>
+            </div>
           </div>
           <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', flex: 1 }}>
             <textarea
@@ -949,19 +988,35 @@ export const NoteReaderContent: React.FC<NoteReaderContentProps> = ({
       ) : (
         /* Modo Renderizado Completo */
         <div className={styles.editorScrollArea} style={{ flex: 1 }}>
-          <h1 className={styles.noteDocTitle}># {activeNote.titulo}</h1>
-          <div className={styles.docMetaGroup}>
-            <div>Materia: <strong>{activeNote.materiaNombre}</strong></div>
-            <div>Evaluación: <strong>{activeNote.evaluacionNombre || activeNote.carpeta || 'General'}</strong></div>
-            <div>
-              Modificado:{' '}
-              {new Date(activeNote.fechaModificacion).toLocaleDateString('es-AR', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric'
-              })}
+          <div className={styles.noteHeaderWrapper}>
+            <div className={styles.noteTitleRow}>
+              <h1
+                className={`${styles.noteDocTitle} ${onRenameNote ? styles.noteDocTitleClickable : ''}`}
+                onClick={() => onRenameNote?.(activeNote.id, activeNote.titulo)}
+                title={onRenameNote ? `Clic para cambiar el nombre de "${activeNote.titulo}"` : undefined}
+              >
+                <span># {activeNote.titulo}</span>
+                {onRenameNote && (
+                  <span className={styles.noteTitlePencilBadge} title="Cambiar nombre">
+                    <Pencil size={14} />
+                    <span className={styles.noteTitlePencilText}>Renombrar</span>
+                  </span>
+                )}
+              </h1>
             </div>
-            <div>Lectura: ~{activeNote.tiempoLecturaMin || 1} min ({activeNote.palabras || 0} palabras)</div>
+            <div className={styles.docMetaGroup}>
+              <div>Materia: <strong>{activeNote.materiaNombre}</strong></div>
+              <div>Evaluación: <strong>{activeNote.evaluacionNombre || activeNote.carpeta || 'General'}</strong></div>
+              <div>
+                Modificado:{' '}
+                {new Date(activeNote.fechaModificacion).toLocaleDateString('es-AR', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric'
+                })}
+              </div>
+              <div>Lectura: ~{activeNote.tiempoLecturaMin || 1} min ({activeNote.palabras || 0} palabras)</div>
+            </div>
           </div>
           {renderBlocksList()}
         </div>

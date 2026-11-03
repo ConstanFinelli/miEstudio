@@ -16,6 +16,7 @@ import {
 import {
   UploadMaterialModal,
   DeleteConfirmModal,
+  RenameNoteModal,
 } from "../../components/modals";
 
 interface ApuntesViewProps {
@@ -55,6 +56,11 @@ export const ApuntesView: React.FC<ApuntesViewProps> = ({
     titulo: string;
   } | null>(null);
   const [isDeletingNote, setIsDeletingNote] = useState(false);
+  const [noteToRename, setNoteToRename] = useState<{
+    id: string;
+    titulo: string;
+    materiaNombre?: string;
+  } | null>(null);
 
   const { isSidebarCollapsed, setIsSidebarCollapsed } = useLayout();
   const wasNavAutoCollapsedRef = useRef(false);
@@ -322,6 +328,41 @@ export const ApuntesView: React.FC<ApuntesViewProps> = ({
     }
   };
 
+  // Note renaming handlers
+  const handleRenameRequest = (id: string, currentTitulo: string) => {
+    const target = apuntes.find((a) => a.id === id);
+    setNoteToRename({
+      id,
+      titulo: currentTitulo,
+      materiaNombre: target?.materiaNombre || activeNote?.materiaNombre,
+    });
+  };
+
+  const handleConfirmRename = async (id: string, newTitulo: string) => {
+    const cleanTitle = newTitulo.trim();
+    if (!cleanTitle) return;
+
+    const target = apuntes.find((a) => a.id === id);
+    let updatedContent = target?.contenidoMarkdown;
+    if (target && updatedContent) {
+      const escapedOld = target.titulo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const titleRegex = new RegExp(`^#\\s+${escapedOld}(\\r?\\n|$)`, "i");
+      if (titleRegex.test(updatedContent.trimStart())) {
+        updatedContent = updatedContent.replace(titleRegex, `# ${cleanTitle}$1`);
+      }
+    }
+
+    const updates: Partial<ApunteNota> = {
+      titulo: cleanTitle,
+      ...(updatedContent !== target?.contenidoMarkdown
+        ? { contenidoMarkdown: updatedContent }
+        : {}),
+    };
+
+    await updateApunte(id, updates);
+    setNoteToRename(null);
+  };
+
   return (
     <div className={styles.container}>
       {/* 1. Left Folders Column (Collapsible) */}
@@ -353,6 +394,7 @@ export const ApuntesView: React.FC<ApuntesViewProps> = ({
         onSearchChange={setSearchQuery}
         onOpenNoteModal={handleCreateNoteForCurrentFolder}
         onDeleteNote={handleDeleteRequest}
+        onRenameNote={handleRenameRequest}
         onToggleLeido={toggleLeido}
       />
 
@@ -370,6 +412,7 @@ export const ApuntesView: React.FC<ApuntesViewProps> = ({
           showAiPane={showAiPane}
           onToggleAiPane={handleToggleAiPane}
           onDeleteNote={handleDeleteRequest}
+          onRenameNote={handleRenameRequest}
           onToggleLeido={() => activeNote && toggleLeido(activeNote.id)}
         />
 
@@ -395,6 +438,7 @@ export const ApuntesView: React.FC<ApuntesViewProps> = ({
             onRegisterInsert={(inserter) => {
               insertMarkdownRef.current = inserter;
             }}
+            onRenameNote={handleRenameRequest}
           />
 
           {/* PDF Split-View Pane */}
@@ -469,6 +513,16 @@ export const ApuntesView: React.FC<ApuntesViewProps> = ({
           title="¿Eliminar apunte?"
           description="Estás a punto de eliminar este apunte. Se borrará su contenido y notas asociadas de forma permanente."
           isDeleting={isDeletingNote}
+        />
+      )}
+
+      {/* Modal to rename note */}
+      {noteToRename && (
+        <RenameNoteModal
+          isOpen={Boolean(noteToRename)}
+          onClose={() => setNoteToRename(null)}
+          note={noteToRename}
+          onRename={handleConfirmRename}
         />
       )}
 

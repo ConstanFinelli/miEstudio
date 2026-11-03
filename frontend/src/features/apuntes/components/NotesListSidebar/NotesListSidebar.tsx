@@ -1,6 +1,6 @@
 import React from "react";
 import styles from "./NotesListSidebar.module.css";
-import { BookOpen, ChevronLeft, Search, Plus, Trash2, CheckCircle2, Check } from "lucide-react";
+import { BookOpen, ChevronLeft, Search, Plus, Trash2, Pencil, CheckCircle2, Check } from "lucide-react";
 import type { ApunteNota } from "../../../../types/academic";
 
 interface NotesListSidebarProps {
@@ -13,6 +13,7 @@ interface NotesListSidebarProps {
   onSearchChange: (q: string) => void;
   onOpenNoteModal: (materiaId?: string) => void;
   onDeleteNote?: (id: string, titulo: string) => void;
+  onRenameNote?: (id: string, currentTitulo: string) => void;
   onToggleLeido?: (id: string) => void;
   filterLabel?: string;
 }
@@ -27,6 +28,7 @@ export const NotesListSidebar: React.FC<NotesListSidebarProps> = ({
   onSearchChange,
   onOpenNoteModal,
   onDeleteNote,
+  onRenameNote,
   onToggleLeido,
   filterLabel,
 }) => {
@@ -212,6 +214,19 @@ export const NotesListSidebar: React.FC<NotesListSidebarProps> = ({
                     )}
                     {isActive && (
                       <span className={styles.activeTag}>ACTIVO</span>
+                    )}
+                    {onRenameNote && (
+                      <button
+                        type="button"
+                        className={styles.noteRenameBtn}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRenameNote(note.id, note.titulo);
+                        }}
+                        title={`Cambiar nombre a "${note.titulo}"`}
+                      >
+                        <Pencil size={11} />
+                      </button>
                     )}
                     {onDeleteNote && (
                       <button
