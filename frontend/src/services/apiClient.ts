@@ -9,9 +9,44 @@ const FORCE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true';
 
 class ApiClient {
   private baseUrl: string;
+  private refreshPromise: Promise<boolean> | null = null;
 
   constructor(baseUrl: string) {
     this.baseUrl = baseUrl;
+  }
+
+  private async tryRefreshSession(): Promise<boolean> {
+    if (this.refreshPromise) {
+      return this.refreshPromise;
+    }
+
+    this.refreshPromise = (async () => {
+      try {
+        const refreshToken = localStorage.getItem('miestudio-refresh-token') || '';
+        const res = await fetch(`${this.baseUrl}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ refresh_token: refreshToken }),
+        });
+        if (!res.ok) return false;
+        const data = await res.json();
+        if (data?.access_token) {
+          localStorage.setItem('miestudio-token', data.access_token);
+          if (data.refresh_token) {
+            localStorage.setItem('miestudio-refresh-token', data.refresh_token);
+          }
+          return true;
+        }
+        return false;
+      } catch {
+        return false;
+      } finally {
+        this.refreshPromise = null;
+      }
+    })();
+
+    return this.refreshPromise;
   }
 
   private getHeaders(isFormData = false): HeadersInit {
@@ -38,7 +73,7 @@ class ApiClient {
     return headers;
   }
 
-  async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  async request<T>(endpoint: string, options: RequestInit = {}, _isRetry = false): Promise<T> {
     if (FORCE_MOCKS) {
       throw new Error('MODO_MOCKS_ACTIVADO');
     }
@@ -60,6 +95,18 @@ class ApiClient {
         ...options,
         headers: requestHeaders
       });
+
+      const skipAutoRefresh =
+        endpoint.startsWith('/auth/login') ||
+        endpoint.startsWith('/auth/register') ||
+        endpoint.startsWith('/auth/refresh');
+
+      if (response.status === 401 && !_isRetry && !skipAutoRefresh) {
+        const refreshed = await this.tryRefreshSession();
+        if (refreshed) {
+          return this.request<T>(endpoint, options, true);
+        }
+      }
 
       if (!response.ok) {
         const errorBody = await response.json().catch(() => ({}));

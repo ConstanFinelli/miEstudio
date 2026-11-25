@@ -1,0 +1,17 @@
+{
+  "name": "miEstudio — Workspace Académico Universitario",
+  "short_name": "miEstudio",
+  "description": "Plataforma de organización académica, apuntes Markdown, PDFs y repaso activo SRS.",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#6366f1",
+  "background_color": "#09090b",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
