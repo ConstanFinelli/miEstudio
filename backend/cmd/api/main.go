@@ -15,10 +15,13 @@ import (
 	"miestudio/backend/internal/features/calendar"
 	"miestudio/backend/internal/features/carreras"
 	"miestudio/backend/internal/features/evaluaciones"
+	"miestudio/backend/internal/features/flashcards"
 	"miestudio/backend/internal/features/materials"
 	"miestudio/backend/internal/features/notes"
 	"miestudio/backend/internal/features/profile"
 	"miestudio/backend/internal/features/schedules"
+	"miestudio/backend/internal/features/search"
+	"miestudio/backend/internal/features/study"
 	"miestudio/backend/internal/features/subjects"
 	"miestudio/backend/internal/mailer"
 	"miestudio/backend/internal/storage"
@@ -83,7 +86,7 @@ func main() {
 	carrerasRepo := carreras.NewRepository(database)
 	carreraAdapter := carreras.NewAuthCarreraAdapter(carrerasRepo)
 	mailService := mailer.NewMailer(cfg)
-	authService := auth.NewService(authRepo, carreraAdapter, cfg.JWTSecret, mailService, cfg.FrontendURL)
+	authService := auth.NewService(authRepo, carreraAdapter, cfg.JWTSecret, mailService, cfg.FrontendURL, cfg.EncryptionKey)
 	authHandler := auth.NewHandler(authService)
 	authHandler.RegisterRoutes(api, authMiddleware)
 
@@ -101,11 +104,13 @@ func main() {
 	// Feature: Evaluaciones (Protegido con authMiddleware)
 	evalRepo := evaluaciones.NewRepository(database)
 	evalService := evaluaciones.NewService(evalRepo)
-	if err := evalService.SincronizarTodosLosPromedios(context.Background()); err != nil {
-		log.Printf("⚠️  Error al sincronizar promedios de materias: %v", err)
-	} else {
-		log.Println("📊 Sincronización de promedios de materias completada.")
-	}
+	go func() {
+		if err := evalService.SincronizarTodosLosPromedios(context.Background()); err != nil {
+			log.Printf("⚠️  Error al sincronizar promedios de materias: %v", err)
+		} else {
+			log.Println("📊 Sincronización de promedios de materias completada.")
+		}
+	}()
 	evalHandler := evaluaciones.NewHandler(evalService)
 	evalHandler.RegisterRoutes(api, authMiddleware)
 
@@ -123,12 +128,14 @@ func main() {
 
 	// Feature: Materiales & PDFs (Protegido con authMiddleware)
 	materialsRepo := materials.NewRepository(database)
-	materialsService := materials.NewService(materialsRepo, storageService)
-	if err := materialsService.SincronizarPaginasMateriales(context.Background()); err != nil {
-		log.Printf("⚠️  Error al sincronizar páginas de materiales: %v", err)
-	} else {
-		log.Println("📄 Sincronización de páginas de materiales PDF completada.")
-	}
+	materialsService := materials.NewService(materialsRepo, storageService, cfg.R2PresignedRedirect)
+	go func() {
+		if err := materialsService.SincronizarPaginasMateriales(context.Background()); err != nil {
+			log.Printf("⚠️  Error al sincronizar páginas de materiales: %v", err)
+		} else {
+			log.Println("📄 Sincronización de páginas de materiales PDF completada.")
+		}
+	}()
 	materialsHandler := materials.NewHandler(materialsService)
 	materialsHandler.RegisterRoutes(api, authMiddleware)
 
@@ -144,6 +151,22 @@ func main() {
 	schedulesHandler := schedules.NewHandler(schedulesService)
 	schedulesHandler.RegisterRoutes(api, authMiddleware)
 
+	// Feature: Flashcards SRS (Protegido con authMiddleware)
+	flashcardsRepo := flashcards.NewRepository(database)
+	flashcardsService := flashcards.NewService(flashcardsRepo)
+	flashcardsHandler := flashcards.NewHandler(flashcardsService)
+	flashcardsHandler.RegisterRoutes(api, authMiddleware)
+
+	// Feature: Sesiones Pomodoro / Estudio (Protegido con authMiddleware)
+	studyRepo := study.NewRepository(database)
+	studyService := study.NewService(studyRepo)
+	studyHandler := study.NewHandler(studyService)
+	studyHandler.RegisterRoutes(api, authMiddleware)
+
+	// Feature: Búsqueda Global (Protegido con authMiddleware)
+	searchHandler := search.NewHandler(database)
+	searchHandler.RegisterRoutes(api, authMiddleware)
+
 	// Feature: Inteligencia Asistida & Estudio (Gemini AI - Protegido con authMiddleware)
 	if cfg.GeminiAPIKey == "" {
 		log.Println("⚠️  GEMINI_API_KEY no detectada en .env. Las funciones de IA responderán con error.")
@@ -151,7 +174,7 @@ func main() {
 		log.Printf("🤖 Gemini AI configurado y listo (Modelo primario: %s con fallback automático).", cfg.GeminiModel)
 	}
 	geminiClient := ai.NewGeminiClient(cfg.GeminiAPIKey, cfg.GeminiModel)
-	aiService := ai.NewService(geminiClient, materialsRepo, storageService, authRepo)
+	aiService := ai.NewService(geminiClient, materialsRepo, storageService, authRepo, cfg.EncryptionKey)
 	aiHandler := ai.NewHandler(aiService)
 	aiHandler.RegisterRoutes(api, authMiddleware)
 

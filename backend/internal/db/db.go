@@ -3,6 +3,7 @@ package db
 import (
 	"fmt"
 	"log"
+	"time"
 
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -13,10 +14,12 @@ import (
 	"miestudio/backend/internal/features/calendar"
 	"miestudio/backend/internal/features/carreras"
 	"miestudio/backend/internal/features/evaluaciones"
+	"miestudio/backend/internal/features/flashcards"
 	"miestudio/backend/internal/features/materials"
 	"miestudio/backend/internal/features/notes"
 	"miestudio/backend/internal/features/profile"
 	"miestudio/backend/internal/features/schedules"
+	"miestudio/backend/internal/features/study"
 	"miestudio/backend/internal/features/subjects"
 )
 
@@ -30,6 +33,14 @@ func Init(cfg *config.Config) (*gorm.DB, error) {
 	})
 	if err != nil {
 		return nil, fmt.Errorf("falló conexión a MySQL: %w", err)
+	}
+
+	// Configurar pool de conexiones para estabilidad y límites en hosting gratuito
+	if sqlDB, err := db.DB(); err == nil {
+		sqlDB.SetMaxOpenConns(20)
+		sqlDB.SetMaxIdleConns(5)
+		sqlDB.SetConnMaxLifetime(30 * time.Minute)
+		sqlDB.SetConnMaxIdleTime(5 * time.Minute)
 	}
 
 	log.Println("[DB] Conexión establecida. Ejecutando migraciones automáticas...")
@@ -47,6 +58,8 @@ func Init(cfg *config.Config) (*gorm.DB, error) {
 		&materials.Material{},
 		&profile.Perfil{},
 		&schedules.HorarioCursada{},
+		&flashcards.Flashcard{},
+		&study.StudySession{},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("error durante migraciones: %w", err)
