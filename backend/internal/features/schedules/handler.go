@@ -36,9 +36,10 @@ func (h *Handler) GetAll(c *fiber.Ctx) error {
 
 func (h *Handler) GetByID(c *fiber.Ctx) error {
 	id := c.Params("id")
-	item, err := h.service.GetHorario(c.Context(), id)
+	userID := common.GetUserID(c)
+	item, err := h.service.GetHorario(c.Context(), id, userID)
 	if err != nil {
-		return common.SendError(c, fiber.StatusNotFound, err.Error())
+		return common.SendServiceError(c, fiber.StatusNotFound, err.Error(), err)
 	}
 	return common.SendSuccess(c, item)
 }
@@ -63,22 +64,24 @@ func (h *Handler) Create(c *fiber.Ctx) error {
 
 func (h *Handler) Update(c *fiber.Ctx) error {
 	id := c.Params("id")
+	userID := common.GetUserID(c)
 	var dto UpdateHorarioDTO
 	if err := c.BodyParser(&dto); err != nil {
 		return common.SendError(c, fiber.StatusBadRequest, "Datos de actualización inválidos", err.Error())
 	}
 
-	updated, err := h.service.UpdateHorario(c.Context(), id, dto)
+	updated, err := h.service.UpdateHorario(c.Context(), id, dto, userID)
 	if err != nil {
-		return common.SendError(c, fiber.StatusBadRequest, err.Error())
+		return common.SendServiceError(c, fiber.StatusBadRequest, err.Error(), err)
 	}
 	return common.SendSuccess(c, updated)
 }
 
 func (h *Handler) Delete(c *fiber.Ctx) error {
 	id := c.Params("id")
-	if err := h.service.DeleteHorario(c.Context(), id); err != nil {
-		return common.SendError(c, fiber.StatusInternalServerError, "Error al eliminar horario", err.Error())
+	userID := common.GetUserID(c)
+	if err := h.service.DeleteHorario(c.Context(), id, userID); err != nil {
+		return common.SendServiceError(c, fiber.StatusInternalServerError, "Error al eliminar horario", err)
 	}
 	return common.SendSuccess(c, fiber.Map{"deleted": true, "id": id})
 }

@@ -1,6 +1,8 @@
 package common
 
 import (
+	"errors"
+
 	"github.com/gofiber/fiber/v2"
 )
 
@@ -15,6 +17,14 @@ func SendError(c *fiber.Ctx, status int, message string, details ...string) erro
 		resp.Details = details[0]
 	}
 	return c.Status(status).JSON(resp)
+}
+
+// SendServiceError retorna 403 si es ErrForbidden o el status indicado en caso contrario.
+func SendServiceError(c *fiber.Ctx, fallbackStatus int, message string, err error) error {
+	if errors.Is(err, ErrForbidden) {
+		return SendError(c, fiber.StatusForbidden, err.Error())
+	}
+	return SendError(c, fallbackStatus, message, err.Error())
 }
 
 func SendSuccess(c *fiber.Ctx, data interface{}) error {

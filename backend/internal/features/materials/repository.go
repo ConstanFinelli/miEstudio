@@ -28,7 +28,7 @@ func (r *repository) GetByMateria(ctx context.Context, usuarioID, materiaID, cat
 	var materials []Material
 	q := r.db.WithContext(ctx).Order("created_at desc")
 	if usuarioID != "" {
-		q = q.Where("usuario_id = ? OR usuario_id = '' OR usuario_id IS NULL", usuarioID)
+		q = q.Where("usuario_id = ?", usuarioID)
 	}
 	if materiaID != "" {
 		q = q.Where("materia_id = ?", materiaID)

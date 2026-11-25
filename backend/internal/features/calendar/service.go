@@ -6,12 +6,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"miestudio/backend/internal/common"
 )
 
 type Service interface {
 	ListEventos(ctx context.Context, usuarioID string) ([]EventoCalendario, error)
 	CreateEvento(ctx context.Context, dto CreateEventoDTO) (*EventoCalendario, error)
-	DeleteEvento(ctx context.Context, id string) error
+	DeleteEvento(ctx context.Context, id string, usuarioID ...string) error
 }
 
 type service struct {
@@ -77,6 +78,13 @@ func (s *service) CreateEvento(ctx context.Context, dto CreateEventoDTO) (*Event
 	return evento, nil
 }
 
-func (s *service) DeleteEvento(ctx context.Context, id string) error {
+func (s *service) DeleteEvento(ctx context.Context, id string, usuarioID ...string) error {
+	ev, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := common.CheckOwnership(ev.UsuarioID, common.FirstArg(usuarioID...)); err != nil {
+		return err
+	}
 	return s.repo.Delete(ctx, id)
 }

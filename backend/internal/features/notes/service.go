@@ -12,15 +12,16 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"miestudio/backend/internal/common"
 	"miestudio/backend/internal/storage"
 )
 
 type Service interface {
 	ListApuntes(ctx context.Context, usuarioID, materiaID, carpeta, search string) ([]Apunte, error)
-	GetApunte(ctx context.Context, id string) (*Apunte, error)
+	GetApunte(ctx context.Context, id string, usuarioID ...string) (*Apunte, error)
 	CreateApunte(ctx context.Context, dto CreateApunteDTO) (*Apunte, error)
-	UpdateApunte(ctx context.Context, id string, dto UpdateApunteDTO) (*Apunte, error)
-	DeleteApunte(ctx context.Context, id string) error
+	UpdateApunte(ctx context.Context, id string, dto UpdateApunteDTO, usuarioID ...string) (*Apunte, error)
+	DeleteApunte(ctx context.Context, id string, usuarioID ...string) error
 	UploadImage(ctx context.Context, file io.Reader, filename, mimeType string) (string, error)
 	GetImage(ctx context.Context, key string) (io.ReadSeekCloser, int64, string, error)
 }
@@ -61,12 +62,15 @@ func (s *service) ListApuntes(ctx context.Context, usuarioID, materiaID, carpeta
 	return notes, nil
 }
 
-func (s *service) GetApunte(ctx context.Context, id string) (*Apunte, error) {
+func (s *service) GetApunte(ctx context.Context, id string, usuarioID ...string) (*Apunte, error) {
 	note, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, errors.New("apunte no encontrado")
 		}
+		return nil, err
+	}
+	if err := common.CheckOwnership(note.UsuarioID, common.FirstArg(usuarioID...)); err != nil {
 		return nil, err
 	}
 
@@ -138,12 +142,18 @@ func (s *service) CreateApunte(ctx context.Context, dto CreateApunteDTO) (*Apunt
 	return apunte, nil
 }
 
-func (s *service) UpdateApunte(ctx context.Context, id string, dto UpdateApunteDTO) (*Apunte, error) {
+func (s *service) UpdateApunte(ctx context.Context, id string, dto UpdateApunteDTO, usuarioID ...string) (*Apunte, error) {
 	apunte, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
+	if err := common.CheckOwnership(apunte.UsuarioID, common.FirstArg(usuarioID...)); err != nil {
+		return nil, err
+	}
 
+	if dto.MateriaID != nil && strings.TrimSpace(*dto.MateriaID) != "" {
+		apunte.MateriaID = strings.TrimSpace(*dto.MateriaID)
+	}
 	if dto.Titulo != nil {
 		trimmed := strings.TrimSpace(*dto.Titulo)
 		if trimmed == "" {
@@ -192,7 +202,17 @@ func (s *service) UpdateApunte(ctx context.Context, id string, dto UpdateApunteD
 	return apunte, nil
 }
 
-func (s *service) DeleteApunte(ctx context.Context, id string) error {
+func (s *service) DeleteApunte(ctx context.Context, id string, usuarioID ...string) error {
+	apunte, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return errors.New("apunte no encontrado")
+		}
+		return err
+	}
+	if err := common.CheckOwnership(apunte.UsuarioID, common.FirstArg(usuarioID...)); err != nil {
+		return err
+	}
 	return s.repo.Delete(ctx, id)
 }
 

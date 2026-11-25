@@ -37,6 +37,7 @@ type CreateApunteDTO struct {
 }
 
 type UpdateApunteDTO struct {
+	MateriaID *string   `json:"materia_id"`
 	Titulo    *string   `json:"titulo"`
 	Contenido *string   `json:"contenido"`
 	Carpeta   *string   `json:"carpeta"`

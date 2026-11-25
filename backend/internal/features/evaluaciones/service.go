@@ -9,16 +9,17 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"miestudio/backend/internal/common"
 )
 
 type Service interface {
 	ListEvaluaciones(ctx context.Context, usuarioID string, materiaID string) ([]Evaluacion, error)
 	ListProximas(ctx context.Context, usuarioID string, limit int) ([]Evaluacion, error)
-	GetEvaluacion(ctx context.Context, id string) (*Evaluacion, error)
+	GetEvaluacion(ctx context.Context, id string, usuarioID ...string) (*Evaluacion, error)
 	CreateEvaluacion(ctx context.Context, dto CreateEvaluacionDTO) (*Evaluacion, error)
-	UpdateEvaluacion(ctx context.Context, id string, dto UpdateEvaluacionDTO) (*Evaluacion, error)
-	UpdateNota(ctx context.Context, id string, nota float64) (*Evaluacion, error)
-	DeleteEvaluacion(ctx context.Context, id string) error
+	UpdateEvaluacion(ctx context.Context, id string, dto UpdateEvaluacionDTO, usuarioID ...string) (*Evaluacion, error)
+	UpdateNota(ctx context.Context, id string, nota float64, usuarioID ...string) (*Evaluacion, error)
+	DeleteEvaluacion(ctx context.Context, id string, usuarioID ...string) error
 	RecalcularPromedioMateria(ctx context.Context, materiaID string) error
 	SincronizarTodosLosPromedios(ctx context.Context) error
 }
@@ -39,12 +40,15 @@ func (s *service) ListProximas(ctx context.Context, usuarioID string, limit int)
 	return s.repo.GetProximas(ctx, usuarioID, limit)
 }
 
-func (s *service) GetEvaluacion(ctx context.Context, id string) (*Evaluacion, error) {
+func (s *service) GetEvaluacion(ctx context.Context, id string, usuarioID ...string) (*Evaluacion, error) {
 	ev, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, errors.New("evaluación no encontrada")
 		}
+		return nil, err
+	}
+	if err := common.CheckOwnership(ev.UsuarioID, common.FirstArg(usuarioID...)); err != nil {
 		return nil, err
 	}
 	return ev, nil
@@ -139,9 +143,12 @@ func (s *service) CreateEvaluacion(ctx context.Context, dto CreateEvaluacionDTO)
 	return evaluacion, nil
 }
 
-func (s *service) UpdateEvaluacion(ctx context.Context, id string, dto UpdateEvaluacionDTO) (*Evaluacion, error) {
+func (s *service) UpdateEvaluacion(ctx context.Context, id string, dto UpdateEvaluacionDTO, usuarioID ...string) (*Evaluacion, error) {
 	ev, err := s.repo.GetByID(ctx, id)
 	if err != nil {
+		return nil, err
+	}
+	if err := common.CheckOwnership(ev.UsuarioID, common.FirstArg(usuarioID...)); err != nil {
 		return nil, err
 	}
 
@@ -215,9 +222,12 @@ func (s *service) UpdateEvaluacion(ctx context.Context, id string, dto UpdateEva
 	return ev, nil
 }
 
-func (s *service) UpdateNota(ctx context.Context, id string, nota float64) (*Evaluacion, error) {
+func (s *service) UpdateNota(ctx context.Context, id string, nota float64, usuarioID ...string) (*Evaluacion, error) {
 	ev, err := s.repo.GetByID(ctx, id)
 	if err != nil {
+		return nil, err
+	}
+	if err := common.CheckOwnership(ev.UsuarioID, common.FirstArg(usuarioID...)); err != nil {
 		return nil, err
 	}
 
@@ -231,9 +241,12 @@ func (s *service) UpdateNota(ctx context.Context, id string, nota float64) (*Eva
 	return ev, nil
 }
 
-func (s *service) DeleteEvaluacion(ctx context.Context, id string) error {
+func (s *service) DeleteEvaluacion(ctx context.Context, id string, usuarioID ...string) error {
 	ev, err := s.repo.GetByID(ctx, id)
 	if err != nil {
+		return err
+	}
+	if err := common.CheckOwnership(ev.UsuarioID, common.FirstArg(usuarioID...)); err != nil {
 		return err
 	}
 	materiaID := ev.MateriaID

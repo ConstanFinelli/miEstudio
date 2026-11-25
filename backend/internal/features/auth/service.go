@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"miestudio/backend/internal/common"
 	"miestudio/backend/internal/mailer"
 )
 
@@ -35,15 +36,21 @@ type service struct {
 	repo            Repository
 	carreraProvider CarreraProvider
 	jwtSecret       string
+	encryptionKey   string
 	mailer          mailer.Mailer
 	frontendURL     string
 }
 
-func NewService(repo Repository, carreraProvider CarreraProvider, jwtSecret string, mailer mailer.Mailer, frontendURL string) Service {
+func NewService(repo Repository, carreraProvider CarreraProvider, jwtSecret string, mailer mailer.Mailer, frontendURL string, encryptionKey ...string) Service {
+	encKey := jwtSecret
+	if len(encryptionKey) > 0 && strings.TrimSpace(encryptionKey[0]) != "" {
+		encKey = encryptionKey[0]
+	}
 	return &service{
 		repo:            repo,
 		carreraProvider: carreraProvider,
 		jwtSecret:       jwtSecret,
+		encryptionKey:   encKey,
 		mailer:          mailer,
 		frontendURL:     strings.TrimRight(frontendURL, "/"),
 	}
@@ -286,7 +293,16 @@ func (s *service) UpdateMe(userID string, req UpdateUserRequest) (*Usuario, erro
 	}
 
 	if req.GeminiAPIKey != nil {
-		user.GeminiAPIKey = strings.TrimSpace(*req.GeminiAPIKey)
+		trimmedKey := strings.TrimSpace(*req.GeminiAPIKey)
+		if trimmedKey == "" {
+			user.GeminiAPIKey = ""
+		} else {
+			enc, err := common.EncryptSecret(trimmedKey, s.encryptionKey)
+			if err != nil {
+				return nil, errors.New("error al cifrar la clave de Gemini")
+			}
+			user.GeminiAPIKey = enc
+		}
 	}
 
 	if err := s.repo.UpdateUser(user); err != nil {

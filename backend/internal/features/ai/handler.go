@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/limiter"
 	"github.com/valyala/fasthttp"
 	"miestudio/backend/internal/common"
 )
@@ -25,25 +24,8 @@ func NewHandler(service Service) *Handler {
 }
 
 func (h *Handler) RegisterRoutes(router fiber.Router, authMiddleware fiber.Handler) {
-	// Rate limiting de seguridad para IA: máximo 15 consultas por minuto por usuario
-	aiLimiter := limiter.New(limiter.Config{
-		Max:        15,
-		Expiration: 1 * time.Minute,
-		KeyGenerator: func(c *fiber.Ctx) string {
-			userID := common.GetUserID(c)
-			if userID != "" {
-				return "ai_usr_" + userID
-			}
-			return "ai_ip_" + c.IP()
-		},
-		LimitReached: func(c *fiber.Ctx) error {
-			return common.SendError(
-				c,
-				fiber.StatusTooManyRequests,
-				"Has superado el límite de 15 consultas de IA por minuto. Por favor, aguarda un momento antes de volver a consultar para proteger la cuota del servicio.",
-			)
-		},
-	})
+	// Rate limiting de seguridad para IA: máximo 25 consultas por minuto por usuario
+	aiLimiter := common.NewRateLimiter(25, time.Minute)
 
 	aiGroup := router.Group("/ai", authMiddleware, aiLimiter)
 

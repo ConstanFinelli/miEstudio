@@ -9,19 +9,28 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"mime/multipart"
 	"net/http"
+	"net/textproto"
 	"strings"
 	"time"
 )
 
 const (
-	DefaultGeminiModel = "gemini-3.8-flash"
-	GeminiAPIBaseURL   = "https://generativelanguage.googleapis.com/v1beta/models"
+	DefaultGeminiModel  = "gemini-3.8-flash"
+	GeminiAPIBaseURL    = "https://generativelanguage.googleapis.com/v1beta/models"
+	GeminiUploadBaseURL = "https://generativelanguage.googleapis.com/upload/v1beta/files"
 )
 
 type Part struct {
 	Text       string      `json:"text,omitempty"`
 	InlineData *InlineData `json:"inline_data,omitempty"`
+	FileData   *FileData   `json:"file_data,omitempty"`
+}
+
+type FileData struct {
+	MimeType string `json:"mime_type"`
+	FileURI  string `json:"file_uri"`
 }
 
 type InlineData struct {
@@ -87,6 +96,7 @@ type GeminiResponse struct {
 type GeminiClient interface {
 	Generate(ctx context.Context, systemPrompt string, contents []Content, jsonOutput bool, customKey ...string) (string, int, error)
 	StreamGenerate(ctx context.Context, systemPrompt string, contents []Content, onChunk func(chunk string) error, customKey ...string) (int, error)
+	UploadFile(ctx context.Context, data []byte, mimeType, displayName, customKey string) (string, error)
 	ValidateKey(ctx context.Context, apiKey string) error
 }
 
@@ -424,6 +434,85 @@ func CleanJSONResponse(raw string) string {
 		trimmed = strings.TrimSuffix(trimmed, "```")
 	}
 	return strings.TrimSpace(trimmed)
+}
+
+func (c *geminiClient) UploadFile(ctx context.Context, data []byte, mimeType, displayName, customKey string) (string, error) {
+	effectiveApiKey := c.apiKey
+	if strings.TrimSpace(customKey) != "" {
+		effectiveApiKey = strings.TrimSpace(customKey)
+	}
+	if effectiveApiKey == "" {
+		return "", fmt.Errorf("GEMINI_KEY_REQUIRED")
+	}
+	if mimeType == "" {
+		mimeType = "application/pdf"
+	}
+
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+
+	metaHeader := make(textproto.MIMEHeader)
+	metaHeader.Set("Content-Type", "application/json; charset=UTF-8")
+	metaPart, err := writer.CreatePart(metaHeader)
+	if err != nil {
+		return "", err
+	}
+	metaJSON, _ := json.Marshal(map[string]interface{}{
+		"file": map[string]string{
+			"display_name": displayName,
+		},
+	})
+	if _, err := metaPart.Write(metaJSON); err != nil {
+		return "", err
+	}
+
+	fileHeader := make(textproto.MIMEHeader)
+	fileHeader.Set("Content-Type", mimeType)
+	filePart, err := writer.CreatePart(fileHeader)
+	if err != nil {
+		return "", err
+	}
+	if _, err := filePart.Write(data); err != nil {
+		return "", err
+	}
+	if err := writer.Close(); err != nil {
+		return "", err
+	}
+
+	url := fmt.Sprintf("%s?uploadType=multipart&key=%s", GeminiUploadBaseURL, effectiveApiKey)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, &body)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+	req.Header.Set("X-Goog-Upload-Protocol", "multipart")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	respBytes, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return "", fmt.Errorf("error subiendo archivo a Gemini Files API (HTTP %d): %s", resp.StatusCode, string(respBytes))
+	}
+
+	var uploadResp struct {
+		File struct {
+			URI string `json:"uri"`
+		} `json:"file"`
+	}
+	if err := json.Unmarshal(respBytes, &uploadResp); err != nil {
+		return "", err
+	}
+	if uploadResp.File.URI == "" {
+		return "", fmt.Errorf("Gemini Files API no devolvió URI")
+	}
+	return uploadResp.File.URI, nil
 }
 
 func (c *geminiClient) ValidateKey(ctx context.Context, apiKey string) error {

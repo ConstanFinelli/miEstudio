@@ -13,6 +13,7 @@ import (
 type StorageService interface {
 	Save(ctx context.Context, file io.Reader, originalFilename string, mimeType string) (key string, size int64, err error)
 	Get(ctx context.Context, key string) (io.ReadSeekCloser, int64, error)
+	GetStream(ctx context.Context, key string) (io.ReadCloser, int64, error)
 	GetFilePath(key string) string
 	GetURL(ctx context.Context, key string) (string, error)
 	Delete(ctx context.Context, key string) error
@@ -63,6 +64,10 @@ func (s *LocalStorage) Get(ctx context.Context, key string) (io.ReadSeekCloser, 
 	}
 
 	return f, stat.Size(), nil
+}
+
+func (s *LocalStorage) GetStream(ctx context.Context, key string) (io.ReadCloser, int64, error) {
+	return s.Get(ctx, key)
 }
 
 func (s *LocalStorage) GetFilePath(key string) string {

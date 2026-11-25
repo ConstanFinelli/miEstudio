@@ -128,6 +128,21 @@ func (r *R2Storage) Get(ctx context.Context, key string) (io.ReadSeekCloser, int
 	return NewByteReadSeekCloser(data), size, nil
 }
 
+// GetStream devuelve directamente el cuerpo HTTP de R2 sin buffering completo en memoria
+func (r *R2Storage) GetStream(ctx context.Context, key string) (io.ReadCloser, int64, error) {
+	input := &s3.GetObjectInput{
+		Bucket: aws.String(r.bucket),
+		Key:    aws.String(key),
+	}
+
+	resp, err := r.client.GetObject(ctx, input)
+	if err != nil {
+		return nil, 0, fmt.Errorf("error al obtener stream de Cloudflare R2 (%s): %w", key, err)
+	}
+
+	return resp.Body, aws.ToInt64(resp.ContentLength), nil
+}
+
 // GetFilePath devuelve "" en almacenamiento en la nube ya que no reside en disco local
 func (r *R2Storage) GetFilePath(key string) string {
 	return ""

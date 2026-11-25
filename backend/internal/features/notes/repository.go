@@ -27,7 +27,7 @@ func (r *repository) GetAll(ctx context.Context, usuarioID, materiaID, carpeta, 
 	q := r.db.WithContext(ctx).Preload("Materia").Order("updated_at desc")
 
 	if usuarioID != "" {
-		q = q.Where("usuario_id = ? OR usuario_id = '' OR usuario_id IS NULL", usuarioID)
+		q = q.Where("usuario_id = ?", usuarioID)
 	}
 	if materiaID != "" {
 		q = q.Where("materia_id = ?", materiaID)

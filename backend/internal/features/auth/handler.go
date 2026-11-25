@@ -17,17 +17,18 @@ func NewHandler(service Service) *Handler {
 
 func (h *Handler) RegisterRoutes(router fiber.Router, authMiddleware fiber.Handler) {
 	authGroup := router.Group("/auth")
+	authLimiter := common.NewRateLimiter(15, time.Minute)
 
-	authGroup.Post("/register", h.Register)
-	authGroup.Post("/login", h.Login)
+	authGroup.Post("/register", authLimiter, h.Register)
+	authGroup.Post("/login", authLimiter, h.Login)
 	authGroup.Post("/refresh", h.Refresh)
 	authGroup.Post("/logout", h.Logout)
-	authGroup.Post("/forgot-password", h.ForgotPassword)
+	authGroup.Post("/forgot-password", authLimiter, h.ForgotPassword)
 	authGroup.Get("/verify-reset-token", h.VerifyResetToken)
 	authGroup.Post("/reset-password", h.ResetPassword)
 	authGroup.Get("/verify-email", h.VerifyEmail)
 	authGroup.Post("/verify-email", h.VerifyEmail)
-	authGroup.Post("/resend-verification", h.ResendVerification)
+	authGroup.Post("/resend-verification", authLimiter, h.ResendVerification)
 	authGroup.Get("/me", authMiddleware, h.GetMe)
 	authGroup.Put("/me", authMiddleware, h.UpdateMe)
 }

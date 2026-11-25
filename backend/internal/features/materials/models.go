@@ -20,6 +20,9 @@ type Material struct {
 	CantPaginas           *int           `json:"cant_paginas"`
 	PaginaActual          int            `gorm:"default:1" json:"pagina_actual"`
 	Leido                 bool           `gorm:"default:false" json:"leido"`
+	GeminiFileURI         string         `gorm:"type:varchar(500);default:''" json:"-"`
+	GeminiFileKeyHash     string         `gorm:"type:varchar(64);default:''" json:"-"`
+	GeminiFileExpiresAt   *time.Time     `json:"-"`
 	CreatedAt             time.Time      `json:"created_at"`
 	UpdatedAt             time.Time      `json:"updated_at"`
 	DeletedAt             gorm.DeletedAt `gorm:"index" json:"-"`

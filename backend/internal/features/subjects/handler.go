@@ -1,6 +1,7 @@
 package subjects
 
 import (
+	"errors"
 	"strconv"
 
 	"github.com/gofiber/fiber/v2"
@@ -48,8 +49,12 @@ func (h *Handler) GetAll(c *fiber.Ctx) error {
 
 func (h *Handler) GetByID(c *fiber.Ctx) error {
 	id := c.Params("id")
-	materia, err := h.service.GetMateria(c.Context(), id)
+	userID := common.GetUserID(c)
+	materia, err := h.service.GetMateria(c.Context(), id, userID)
 	if err != nil {
+		if errors.Is(err, common.ErrForbidden) {
+			return common.SendError(c, fiber.StatusForbidden, err.Error())
+		}
 		return common.SendError(c, fiber.StatusNotFound, err.Error())
 	}
 	return common.SendSuccess(c, materia)
@@ -78,13 +83,17 @@ func (h *Handler) Create(c *fiber.Ctx) error {
 
 func (h *Handler) Update(c *fiber.Ctx) error {
 	id := c.Params("id")
+	userID := common.GetUserID(c)
 	var dto UpdateMateriaDTO
 	if err := c.BodyParser(&dto); err != nil {
 		return common.SendError(c, fiber.StatusBadRequest, "Datos de actualización inválidos", err.Error())
 	}
 
-	updated, err := h.service.UpdateMateria(c.Context(), id, dto)
+	updated, err := h.service.UpdateMateria(c.Context(), id, dto, userID)
 	if err != nil {
+		if errors.Is(err, common.ErrForbidden) {
+			return common.SendError(c, fiber.StatusForbidden, err.Error())
+		}
 		return common.SendError(c, fiber.StatusBadRequest, err.Error())
 	}
 	return common.SendSuccess(c, updated)
@@ -92,7 +101,11 @@ func (h *Handler) Update(c *fiber.Ctx) error {
 
 func (h *Handler) Delete(c *fiber.Ctx) error {
 	id := c.Params("id")
-	if err := h.service.DeleteMateria(c.Context(), id); err != nil {
+	userID := common.GetUserID(c)
+	if err := h.service.DeleteMateria(c.Context(), id, userID); err != nil {
+		if errors.Is(err, common.ErrForbidden) {
+			return common.SendError(c, fiber.StatusForbidden, err.Error())
+		}
 		return common.SendError(c, fiber.StatusInternalServerError, "Error al eliminar materia", err.Error())
 	}
 	return common.SendSuccess(c, fiber.Map{"deleted": true, "id": id})

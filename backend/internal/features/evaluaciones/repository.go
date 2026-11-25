@@ -32,7 +32,7 @@ func (r *repository) GetByMateria(ctx context.Context, usuarioID string, materia
 	var evaluaciones []Evaluacion
 	q := r.db.WithContext(ctx).Preload("Materia").Order("(fecha IS NULL) ASC, fecha ASC, created_at ASC")
 	if usuarioID != "" {
-		q = q.Where("usuario_id = ? OR usuario_id = '' OR usuario_id IS NULL", usuarioID)
+		q = q.Where("usuario_id = ?", usuarioID)
 	}
 	if materiaID != "" {
 		q = q.Where("materia_id = ?", materiaID)
@@ -54,7 +54,7 @@ func (r *repository) GetProximas(ctx context.Context, usuarioID string, limit in
 		Where("nota IS NULL AND fecha IS NOT NULL AND fecha >= ?", cutoff).
 		Order("fecha asc")
 	if usuarioID != "" {
-		q = q.Where("usuario_id = ? OR usuario_id = '' OR usuario_id IS NULL", usuarioID)
+		q = q.Where("usuario_id = ?", usuarioID)
 	}
 	if limit > 0 {
 		q = q.Limit(limit)

@@ -22,8 +22,8 @@ func (h *Handler) RegisterRoutes(router fiber.Router, authMiddleware fiber.Handl
 	router.Post("/materias/:materia_id/materiales", authMiddleware, h.Upload)
 	router.Delete("/materias/:materia_id/materiales", authMiddleware, h.DeleteByMateria)
 
-	// Stream de archivo para visores de PDF en iframe o apertura en nueva pestaña
-	router.Get("/materiales/:id/archivo", h.StreamFile)
+	// Stream de archivo protegido con autenticación (JWT por header Authorization o query param token)
+	router.Get("/materiales/:id/archivo", authMiddleware, h.StreamFile)
 
 	// Rutas por material protegidas con autenticación
 	materialsGroup := router.Group("/materiales", authMiddleware)
@@ -46,9 +46,10 @@ func (h *Handler) GetByMateria(c *fiber.Ctx) error {
 
 func (h *Handler) GetByID(c *fiber.Ctx) error {
 	id := c.Params("id")
-	mat, err := h.service.GetMaterial(c.Context(), id)
+	userID := common.GetUserID(c)
+	mat, err := h.service.GetMaterial(c.Context(), id, userID)
 	if err != nil {
-		return common.SendError(c, fiber.StatusNotFound, err.Error())
+		return common.SendServiceError(c, fiber.StatusNotFound, err.Error(), err)
 	}
 	return common.SendSuccess(c, mat)
 }
@@ -90,9 +91,15 @@ func (h *Handler) Upload(c *fiber.Ctx) error {
 
 func (h *Handler) StreamFile(c *fiber.Ctx) error {
 	id := c.Params("id")
-	stream, size, mat, err := h.service.GetFileStream(c.Context(), id)
+	userID := common.GetUserID(c)
+
+	if url, _, err := h.service.GetPresignedURL(c.Context(), id, userID); err == nil && url != "" {
+		return c.Redirect(url, fiber.StatusFound)
+	}
+
+	stream, size, mat, err := h.service.GetFileStream(c.Context(), id, userID)
 	if err != nil {
-		return common.SendError(c, fiber.StatusNotFound, "Material no encontrado")
+		return common.SendServiceError(c, fiber.StatusNotFound, "Material no encontrado", err)
 	}
 
 	// Encabezados para visualización óptima en visor web y soporte HTTP Range streaming
@@ -105,22 +112,24 @@ func (h *Handler) StreamFile(c *fiber.Ctx) error {
 
 func (h *Handler) Update(c *fiber.Ctx) error {
 	id := c.Params("id")
+	userID := common.GetUserID(c)
 	var dto UpdateMaterialDTO
 	if err := c.BodyParser(&dto); err != nil {
 		return common.SendError(c, fiber.StatusBadRequest, "Datos inválidos", err.Error())
 	}
 
-	updated, err := h.service.UpdateMaterial(c.Context(), id, dto)
+	updated, err := h.service.UpdateMaterial(c.Context(), id, dto, userID)
 	if err != nil {
-		return common.SendError(c, fiber.StatusBadRequest, err.Error())
+		return common.SendServiceError(c, fiber.StatusBadRequest, err.Error(), err)
 	}
 	return common.SendSuccess(c, updated)
 }
 
 func (h *Handler) Delete(c *fiber.Ctx) error {
 	id := c.Params("id")
-	if err := h.service.DeleteMaterial(c.Context(), id); err != nil {
-		return common.SendError(c, fiber.StatusInternalServerError, "Error al eliminar material", err.Error())
+	userID := common.GetUserID(c)
+	if err := h.service.DeleteMaterial(c.Context(), id, userID); err != nil {
+		return common.SendServiceError(c, fiber.StatusInternalServerError, "Error al eliminar material", err)
 	}
 	return common.SendSuccess(c, fiber.Map{"deleted": true, "id": id})
 }

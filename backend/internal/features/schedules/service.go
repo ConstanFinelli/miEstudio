@@ -7,14 +7,15 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"miestudio/backend/internal/common"
 )
 
 type Service interface {
 	ListHorarios(ctx context.Context, usuarioID, materiaID, diaSemana string) ([]HorarioCursada, error)
-	GetHorario(ctx context.Context, id string) (*HorarioCursada, error)
+	GetHorario(ctx context.Context, id string, usuarioID ...string) (*HorarioCursada, error)
 	CreateHorario(ctx context.Context, dto CreateHorarioDTO) (*HorarioCursada, error)
-	UpdateHorario(ctx context.Context, id string, dto UpdateHorarioDTO) (*HorarioCursada, error)
-	DeleteHorario(ctx context.Context, id string) error
+	UpdateHorario(ctx context.Context, id string, dto UpdateHorarioDTO, usuarioID ...string) (*HorarioCursada, error)
+	DeleteHorario(ctx context.Context, id string, usuarioID ...string) error
 }
 
 type service struct {
@@ -29,12 +30,15 @@ func (s *service) ListHorarios(ctx context.Context, usuarioID, materiaID, diaSem
 	return s.repo.GetAll(ctx, usuarioID, materiaID, diaSemana)
 }
 
-func (s *service) GetHorario(ctx context.Context, id string) (*HorarioCursada, error) {
+func (s *service) GetHorario(ctx context.Context, id string, usuarioID ...string) (*HorarioCursada, error) {
 	item, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, errors.New("horario no encontrado")
 		}
+		return nil, err
+	}
+	if err := common.CheckOwnership(item.UsuarioID, common.FirstArg(usuarioID...)); err != nil {
 		return nil, err
 	}
 	return item, nil
@@ -86,9 +90,12 @@ func (s *service) CreateHorario(ctx context.Context, dto CreateHorarioDTO) (*Hor
 	return s.repo.GetByID(ctx, horario.ID)
 }
 
-func (s *service) UpdateHorario(ctx context.Context, id string, dto UpdateHorarioDTO) (*HorarioCursada, error) {
+func (s *service) UpdateHorario(ctx context.Context, id string, dto UpdateHorarioDTO, usuarioID ...string) (*HorarioCursada, error) {
 	horario, err := s.repo.GetByID(ctx, id)
 	if err != nil {
+		return nil, err
+	}
+	if err := common.CheckOwnership(horario.UsuarioID, common.FirstArg(usuarioID...)); err != nil {
 		return nil, err
 	}
 
@@ -132,6 +139,13 @@ func (s *service) UpdateHorario(ctx context.Context, id string, dto UpdateHorari
 	return s.repo.GetByID(ctx, id)
 }
 
-func (s *service) DeleteHorario(ctx context.Context, id string) error {
+func (s *service) DeleteHorario(ctx context.Context, id string, usuarioID ...string) error {
+	horario, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := common.CheckOwnership(horario.UsuarioID, common.FirstArg(usuarioID...)); err != nil {
+		return err
+	}
 	return s.repo.Delete(ctx, id)
 }

@@ -9,57 +9,47 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"miestudio/backend/internal/common"
 	"miestudio/backend/internal/storage"
 )
 
 type Service interface {
 	ListMateriales(ctx context.Context, usuarioID, materiaID, categoria string) ([]Material, error)
-	GetMaterial(ctx context.Context, id string) (*Material, error)
-	GetFilePath(ctx context.Context, id string) (string, *Material, error)
-	GetFileStream(ctx context.Context, id string) (io.ReadSeekCloser, int64, *Material, error)
+	GetMaterial(ctx context.Context, id string, usuarioID ...string) (*Material, error)
+	GetFilePath(ctx context.Context, id string, usuarioID ...string) (string, *Material, error)
+	GetFileStream(ctx context.Context, id string, usuarioID ...string) (io.ReadCloser, int64, *Material, error)
+	GetPresignedURL(ctx context.Context, id string, usuarioID ...string) (string, *Material, error)
 	UploadMaterial(ctx context.Context, usuarioID, materiaID, titulo, categoria, unidad string, file io.Reader, filename string, mimeType string) (*Material, error)
-	UpdateMaterial(ctx context.Context, id string, dto UpdateMaterialDTO) (*Material, error)
-	DeleteMaterial(ctx context.Context, id string) error
+	UpdateMaterial(ctx context.Context, id string, dto UpdateMaterialDTO, usuarioID ...string) (*Material, error)
+	DeleteMaterial(ctx context.Context, id string, usuarioID ...string) error
 	DeleteMaterialesByMateria(ctx context.Context, usuarioID, materiaID string) (int, error)
 	SincronizarPaginasMateriales(ctx context.Context) error
 }
 
 type service struct {
-	repo    Repository
-	storage storage.StorageService
+	repo              Repository
+	storage           storage.StorageService
+	presignedRedirect bool
 }
 
-func NewService(repo Repository, storage storage.StorageService) Service {
-	return &service{repo: repo, storage: storage}
+func NewService(repo Repository, storage storage.StorageService, presignedRedirect ...bool) Service {
+	redirect := len(presignedRedirect) > 0 && presignedRedirect[0]
+	return &service{repo: repo, storage: storage, presignedRedirect: redirect}
 }
 
 func (s *service) ListMateriales(ctx context.Context, usuarioID, materiaID, categoria string) ([]Material, error) {
-	materials, err := s.repo.GetByMateria(ctx, usuarioID, materiaID, categoria)
-	if err != nil {
-		return nil, err
-	}
-
-	for i := range materials {
-		if materials[i].CantPaginas == nil && isPDF(materials[i].ArchivoNombreOriginal, materials[i].MimeType) {
-			if rc, _, err := s.storage.Get(ctx, materials[i].ArchivoKey); err == nil {
-				if count, err := CountPDFPagesFromReader(rc); err == nil && count > 0 {
-					materials[i].CantPaginas = &count
-					_ = s.repo.Update(ctx, &materials[i])
-				}
-				_ = rc.Close()
-			}
-		}
-	}
-
-	return materials, nil
+	return s.repo.GetByMateria(ctx, usuarioID, materiaID, categoria)
 }
 
-func (s *service) GetMaterial(ctx context.Context, id string) (*Material, error) {
+func (s *service) GetMaterial(ctx context.Context, id string, usuarioID ...string) (*Material, error) {
 	mat, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, errors.New("material no encontrado")
 		}
+		return nil, err
+	}
+	if err := common.CheckOwnership(mat.UsuarioID, common.FirstArg(usuarioID...)); err != nil {
 		return nil, err
 	}
 
@@ -76,8 +66,8 @@ func (s *service) GetMaterial(ctx context.Context, id string) (*Material, error)
 	return mat, nil
 }
 
-func (s *service) GetFilePath(ctx context.Context, id string) (string, *Material, error) {
-	mat, err := s.GetMaterial(ctx, id)
+func (s *service) GetFilePath(ctx context.Context, id string, usuarioID ...string) (string, *Material, error) {
+	mat, err := s.GetMaterial(ctx, id, usuarioID...)
 	if err != nil {
 		return "", nil, err
 	}
@@ -85,16 +75,31 @@ func (s *service) GetFilePath(ctx context.Context, id string) (string, *Material
 	return filePath, mat, nil
 }
 
-func (s *service) GetFileStream(ctx context.Context, id string) (io.ReadSeekCloser, int64, *Material, error) {
-	mat, err := s.GetMaterial(ctx, id)
+func (s *service) GetFileStream(ctx context.Context, id string, usuarioID ...string) (io.ReadCloser, int64, *Material, error) {
+	mat, err := s.GetMaterial(ctx, id, usuarioID...)
 	if err != nil {
 		return nil, 0, nil, err
 	}
-	rc, size, err := s.storage.Get(ctx, mat.ArchivoKey)
+	rc, size, err := s.storage.GetStream(ctx, mat.ArchivoKey)
 	if err != nil {
 		return nil, 0, nil, err
 	}
 	return rc, size, mat, nil
+}
+
+func (s *service) GetPresignedURL(ctx context.Context, id string, usuarioID ...string) (string, *Material, error) {
+	if !s.presignedRedirect {
+		return "", nil, nil
+	}
+	mat, err := s.GetMaterial(ctx, id, usuarioID...)
+	if err != nil {
+		return "", nil, err
+	}
+	url, err := s.storage.GetURL(ctx, mat.ArchivoKey)
+	if err != nil {
+		return "", nil, err
+	}
+	return url, mat, nil
 }
 
 func (s *service) UploadMaterial(ctx context.Context, usuarioID, materiaID, titulo, categoria, unidad string, file io.Reader, filename string, mimeType string) (*Material, error) {
@@ -150,9 +155,12 @@ func (s *service) UploadMaterial(ctx context.Context, usuarioID, materiaID, titu
 	return material, nil
 }
 
-func (s *service) UpdateMaterial(ctx context.Context, id string, dto UpdateMaterialDTO) (*Material, error) {
+func (s *service) UpdateMaterial(ctx context.Context, id string, dto UpdateMaterialDTO, usuarioID ...string) (*Material, error) {
 	mat, err := s.repo.GetByID(ctx, id)
 	if err != nil {
+		return nil, err
+	}
+	if err := common.CheckOwnership(mat.UsuarioID, common.FirstArg(usuarioID...)); err != nil {
 		return nil, err
 	}
 
@@ -179,9 +187,12 @@ func (s *service) UpdateMaterial(ctx context.Context, id string, dto UpdateMater
 	return mat, nil
 }
 
-func (s *service) DeleteMaterial(ctx context.Context, id string) error {
+func (s *service) DeleteMaterial(ctx context.Context, id string, usuarioID ...string) error {
 	mat, err := s.repo.GetByID(ctx, id)
 	if err != nil {
+		return err
+	}
+	if err := common.CheckOwnership(mat.UsuarioID, common.FirstArg(usuarioID...)); err != nil {
 		return err
 	}
 

@@ -2,11 +2,16 @@ package ai
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"strings"
+	"time"
 
+	"miestudio/backend/internal/common"
 	"miestudio/backend/internal/features/auth"
 	"miestudio/backend/internal/features/materials"
 	"miestudio/backend/internal/storage"
@@ -36,6 +41,7 @@ type service struct {
 	materialsRepo materials.Repository
 	storage       storage.StorageService
 	authRepo      auth.Repository
+	encryptionKey string
 }
 
 func NewService(
@@ -43,13 +49,34 @@ func NewService(
 	materialsRepo materials.Repository,
 	storage storage.StorageService,
 	authRepo auth.Repository,
+	encryptionKey ...string,
 ) Service {
+	encKey := ""
+	if len(encryptionKey) > 0 {
+		encKey = encryptionKey[0]
+	}
 	return &service{
 		client:        client,
 		materialsRepo: materialsRepo,
 		storage:       storage,
 		authRepo:      authRepo,
+		encryptionKey: encKey,
 	}
+}
+
+func (s *service) decryptUserKey(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
+	if s.encryptionKey == "" {
+		return trimmed
+	}
+	dec, err := common.DecryptSecret(trimmed, s.encryptionKey)
+	if err != nil {
+		return trimmed
+	}
+	return strings.TrimSpace(dec)
 }
 
 func (s *service) getEffectiveKey(ctx context.Context, userID string, customKey ...string) (string, error) {
@@ -58,8 +85,10 @@ func (s *service) getEffectiveKey(ctx context.Context, userID string, customKey 
 	}
 	if userID != "" && s.authRepo != nil {
 		user, err := s.authRepo.FindByID(userID)
-		if err == nil && user != nil && strings.TrimSpace(user.GeminiAPIKey) != "" {
-			return strings.TrimSpace(user.GeminiAPIKey), nil
+		if err == nil && user != nil {
+			if dec := s.decryptUserKey(user.GeminiAPIKey); dec != "" {
+				return dec, nil
+			}
 		}
 	}
 	return "", fmt.Errorf("GEMINI_KEY_REQUIRED: Debes configurar tu clave de API de Google Gemini en tu perfil para usar el copiloto de IA.")
@@ -71,8 +100,10 @@ func (s *service) getEffectiveKeyForPlan(ctx context.Context, userID string, cus
 	}
 	if userID != "" && s.authRepo != nil {
 		user, err := s.authRepo.FindByID(userID)
-		if err == nil && user != nil && strings.TrimSpace(user.GeminiAPIKey) != "" {
-			return strings.TrimSpace(user.GeminiAPIKey)
+		if err == nil && user != nil {
+			if dec := s.decryptUserKey(user.GeminiAPIKey); dec != "" {
+				return dec
+			}
 		}
 	}
 	// Si el usuario no tiene clave personal, usa automáticamente la del servidor (.env)
@@ -83,7 +114,12 @@ func (s *service) ValidateKey(ctx context.Context, apiKey string) error {
 	return s.client.ValidateKey(ctx, apiKey)
 }
 
-func (s *service) prepareContext(ctx context.Context, userID string, materialID *string) ([]Part, error) {
+func hashKeyForCache(key string) string {
+	sum := sha256.Sum256([]byte(key))
+	return hex.EncodeToString(sum[:16])
+}
+
+func (s *service) prepareContext(ctx context.Context, userID string, materialID *string, effectiveKey ...string) ([]Part, error) {
 	var parts []Part
 
 	hasMaterial := materialID != nil && *materialID != ""
@@ -98,11 +134,37 @@ func (s *service) prepareContext(ctx context.Context, userID string, materialID 
 	}
 
 	// Blindaje Multi-Tenant: Validar pertenencia del material
-	if mat.UsuarioID != "" && userID != "" && mat.UsuarioID != userID {
-		return nil, fmt.Errorf("no tienes permiso para consultar este material de estudio")
+	if err := common.CheckOwnership(mat.UsuarioID, userID); err != nil {
+		return nil, err
 	}
 
-	rc, _, err := s.storage.Get(ctx, mat.ArchivoKey)
+	mimeType := mat.MimeType
+	if mimeType == "" {
+		mimeType = "application/pdf"
+	}
+
+	key := common.FirstArg(effectiveKey...)
+	keyHash := ""
+	if key != "" {
+		keyHash = hashKeyForCache(key)
+	}
+
+	// Reutilizar Gemini File URI si sigue vigente (<46h) y pertenece a la misma API Key
+	if keyHash != "" && mat.GeminiFileURI != "" && mat.GeminiFileKeyHash == keyHash &&
+		mat.GeminiFileExpiresAt != nil && time.Now().Before(*mat.GeminiFileExpiresAt) {
+		parts = append(parts, Part{
+			FileData: &FileData{
+				MimeType: mimeType,
+				FileURI:  mat.GeminiFileURI,
+			},
+		})
+		parts = append(parts, Part{
+			Text: fmt.Sprintf("Documento oficial de estudio / cátedra: \"%s\" (Categoría: %s). Basa todas tus respuestas, resúmenes, explicaciones y preguntas de examen rigurosamente en este material.", mat.Titulo, mat.Categoria),
+		})
+		return parts, nil
+	}
+
+	rc, _, err := s.storage.GetStream(ctx, mat.ArchivoKey)
 	if err != nil {
 		return nil, fmt.Errorf("no se pudo obtener el archivo del material: %w", err)
 	}
@@ -113,9 +175,28 @@ func (s *service) prepareContext(ctx context.Context, userID string, materialID 
 		return nil, fmt.Errorf("no se pudo leer el contenido del material: %w", err)
 	}
 
-	mimeType := mat.MimeType
-	if mimeType == "" {
-		mimeType = "application/pdf"
+	const geminiFilesThreshold = 2 * 1024 * 1024 // 2 MB
+	if len(fileBytes) > geminiFilesThreshold && key != "" {
+		if uri, upErr := s.client.UploadFile(ctx, fileBytes, mimeType, mat.Titulo, key); upErr == nil && uri != "" {
+			exp := time.Now().Add(46 * time.Hour)
+			mat.GeminiFileURI = uri
+			mat.GeminiFileKeyHash = keyHash
+			mat.GeminiFileExpiresAt = &exp
+			_ = s.materialsRepo.Update(ctx, mat)
+
+			parts = append(parts, Part{
+				FileData: &FileData{
+					MimeType: mimeType,
+					FileURI:  uri,
+				},
+			})
+			parts = append(parts, Part{
+				Text: fmt.Sprintf("Documento oficial de estudio / cátedra: \"%s\" (Categoría: %s). Basa todas tus respuestas, resúmenes, explicaciones y preguntas de examen rigurosamente en este material.", mat.Titulo, mat.Categoria),
+			})
+			return parts, nil
+		} else if upErr != nil {
+			log.Printf("⚠️ Fallback a InlineData tras fallo en Gemini Files API: %v", upErr)
+		}
 	}
 
 	parts = append(parts, Part{
@@ -134,7 +215,7 @@ func (s *service) Chat(ctx context.Context, userID string, req ChatRequest) (*Ch
 		return nil, err
 	}
 
-	contextParts, err := s.prepareContext(ctx, userID, req.MaterialID)
+	contextParts, err := s.prepareContext(ctx, userID, req.MaterialID, key)
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +255,7 @@ func (s *service) StreamChat(ctx context.Context, userID string, req ChatRequest
 		return err
 	}
 
-	contextParts, err := s.prepareContext(ctx, userID, req.MaterialID)
+	contextParts, err := s.prepareContext(ctx, userID, req.MaterialID, key)
 	if err != nil {
 		return err
 	}
@@ -203,7 +284,7 @@ func (s *service) Resumir(ctx context.Context, userID string, req ResumenRequest
 		return nil, err
 	}
 
-	contextParts, err := s.prepareContext(ctx, userID, req.MaterialID)
+	contextParts, err := s.prepareContext(ctx, userID, req.MaterialID, key)
 	if err != nil {
 		return nil, err
 	}
@@ -252,7 +333,7 @@ func (s *service) GenerarFlashcards(ctx context.Context, userID string, req Flas
 		return nil, err
 	}
 
-	contextParts, err := s.prepareContext(ctx, userID, req.MaterialID)
+	contextParts, err := s.prepareContext(ctx, userID, req.MaterialID, key)
 	if err != nil {
 		return nil, err
 	}
@@ -313,7 +394,7 @@ func (s *service) GenerarQuiz(ctx context.Context, userID string, req QuizReques
 		return nil, err
 	}
 
-	contextParts, err := s.prepareContext(ctx, userID, req.MaterialID)
+	contextParts, err := s.prepareContext(ctx, userID, req.MaterialID, key)
 	if err != nil {
 		return nil, err
 	}

@@ -49,8 +49,9 @@ func (h *Handler) Create(c *fiber.Ctx) error {
 
 func (h *Handler) Delete(c *fiber.Ctx) error {
 	id := c.Params("id")
-	if err := h.service.DeleteEvento(c.Context(), id); err != nil {
-		return common.SendError(c, fiber.StatusInternalServerError, "Error al eliminar evento", err.Error())
+	userID := common.GetUserID(c)
+	if err := h.service.DeleteEvento(c.Context(), id, userID); err != nil {
+		return common.SendServiceError(c, fiber.StatusInternalServerError, "Error al eliminar evento", err)
 	}
 	return common.SendSuccess(c, fiber.Map{"deleted": true, "id": id})
 }

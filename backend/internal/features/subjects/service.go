@@ -7,14 +7,15 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"miestudio/backend/internal/common"
 )
 
 type Service interface {
 	ListMaterias(ctx context.Context, usuarioID string, carreraID string, estado string, anio int) ([]Materia, error)
-	GetMateria(ctx context.Context, id string) (*Materia, error)
+	GetMateria(ctx context.Context, id string, usuarioID ...string) (*Materia, error)
 	CreateMateria(ctx context.Context, dto CreateMateriaDTO) (*Materia, error)
-	UpdateMateria(ctx context.Context, id string, dto UpdateMateriaDTO) (*Materia, error)
-	DeleteMateria(ctx context.Context, id string) error
+	UpdateMateria(ctx context.Context, id string, dto UpdateMateriaDTO, usuarioID ...string) (*Materia, error)
+	DeleteMateria(ctx context.Context, id string, usuarioID ...string) error
 	BatchImport(ctx context.Context, usuarioID string, req BatchImportPlanRequest) (*BatchImportPlanResponse, error)
 }
 
@@ -30,12 +31,22 @@ func (s *service) ListMaterias(ctx context.Context, usuarioID string, carreraID 
 	return s.repo.GetAll(ctx, usuarioID, carreraID, estado, anio)
 }
 
-func (s *service) GetMateria(ctx context.Context, id string) (*Materia, error) {
+func firstNonEmpty(vals ...string) string {
+	if len(vals) > 0 {
+		return vals[0]
+	}
+	return ""
+}
+
+func (s *service) GetMateria(ctx context.Context, id string, usuarioID ...string) (*Materia, error) {
 	m, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, errors.New("materia no encontrada")
 		}
+		return nil, err
+	}
+	if err := common.CheckOwnership(m.UsuarioID, firstNonEmpty(usuarioID...)); err != nil {
 		return nil, err
 	}
 	return m, nil
@@ -101,9 +112,12 @@ func (s *service) CreateMateria(ctx context.Context, dto CreateMateriaDTO) (*Mat
 	return materia, nil
 }
 
-func (s *service) UpdateMateria(ctx context.Context, id string, dto UpdateMateriaDTO) (*Materia, error) {
+func (s *service) UpdateMateria(ctx context.Context, id string, dto UpdateMateriaDTO, usuarioID ...string) (*Materia, error) {
 	materia, err := s.repo.GetByID(ctx, id)
 	if err != nil {
+		return nil, err
+	}
+	if err := common.CheckOwnership(materia.UsuarioID, firstNonEmpty(usuarioID...)); err != nil {
 		return nil, err
 	}
 
@@ -165,7 +179,17 @@ func (s *service) UpdateMateria(ctx context.Context, id string, dto UpdateMateri
 	return materia, nil
 }
 
-func (s *service) DeleteMateria(ctx context.Context, id string) error {
+func (s *service) DeleteMateria(ctx context.Context, id string, usuarioID ...string) error {
+	materia, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return errors.New("materia no encontrada")
+		}
+		return err
+	}
+	if err := common.CheckOwnership(materia.UsuarioID, firstNonEmpty(usuarioID...)); err != nil {
+		return err
+	}
 	return s.repo.Delete(ctx, id)
 }
 

@@ -25,7 +25,7 @@ func (r *repository) GetAll(ctx context.Context, usuarioID string) ([]EventoCale
 	var eventos []EventoCalendario
 	q := r.db.WithContext(ctx).Order("fecha_inicio asc")
 	if usuarioID != "" {
-		q = q.Where("usuario_id = ? OR usuario_id = '' OR usuario_id IS NULL", usuarioID)
+		q = q.Where("usuario_id = ?", usuarioID)
 	}
 	if err := q.Find(&eventos).Error; err != nil {
 		return nil, err
