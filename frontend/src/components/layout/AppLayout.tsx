@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { NavLink, useLocation, Outlet, useNavigate } from "react-router-dom";
 import styles from "./AppLayout.module.css";
 import {
@@ -19,7 +19,11 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PanelLeft,
+  Layers,
+  Search,
 } from "lucide-react";
+import { PomodoroWidget } from "../common/PomodoroWidget/PomodoroWidget";
+import { CommandPalette } from "../common/CommandPalette/CommandPalette";
 import { mockPerfil } from "../../data/mockData";
 import { isMocksEnabled } from "../../config/mockConfig";
 import { useTheme, useAuth, useLayout } from "../../context";
@@ -73,6 +77,18 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   const [isCarreraModalOpen, setIsCarreraModalOpen] = useState(false);
   const [carreraToEdit, setCarreraToEdit] = useState<Carrera | null>(null);
   const [isEditUserModalOpen, setIsEditUserModalOpen] = useState(false);
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const currentPerfil =
     perfil || (isMocksEnabled() ? mockPerfil : defaultEmptyPerfil);
@@ -92,6 +108,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
     if (path.startsWith("/horarios")) return "Horarios";
     if (path.startsWith("/calendario")) return "Calendario";
     if (path.startsWith("/apuntes")) return "Apuntes";
+    if (path.startsWith("/repaso")) return "Repaso SRS";
     return "Workspace";
   };
 
@@ -328,6 +345,16 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               <FileText className={styles.navIcon} />
               {!isSidebarCollapsed && <span>Apuntes y Notas</span>}
             </NavLink>
+            <NavLink
+              to="/repaso"
+              title={isSidebarCollapsed ? "Repaso SRS" : undefined}
+              className={({ isActive }) =>
+                `${styles.navItem} ${isActive ? styles.navItemActive : ""}`
+              }
+            >
+              <Layers className={styles.navIcon} />
+              {!isSidebarCollapsed && <span>Repaso SRS</span>}
+            </NavLink>
           </nav>
         </div>
 
@@ -463,11 +490,24 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
 
           <div className={styles.headerActions}>
             <button
+              type="button"
+              className={styles.searchPillBtn}
+              onClick={() => setIsPaletteOpen(true)}
+              title="Búsqueda global y acciones rápidas (Ctrl+K / Cmd+K)"
+            >
+              <Search size={13} />
+              <span className={styles.headerBtnText}>Buscar...</span>
+              <kbd className={styles.kbdHint}>⌘K</kbd>
+            </button>
+
+            <PomodoroWidget />
+
+            <button
               className={styles.btnActionOutline}
               onClick={onOpenEvaluationModal}
             >
               <PlusCircle size={14} />
-              <span>Nueva Evaluación</span>
+              <span className={styles.headerBtnText}>Nueva Evaluación</span>
             </button>
 
             <button
@@ -475,7 +515,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               onClick={() => onOpenNoteModal?.()}
             >
               <PlusCircle size={14} />
-              <span>Nuevo Apunte</span>
+              <span className={styles.headerBtnText}>Nuevo Apunte</span>
             </button>
 
             <button
@@ -511,6 +551,14 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       <EditUserModal
         isOpen={isEditUserModalOpen}
         onClose={() => setIsEditUserModalOpen(false)}
+      />
+
+      {/* Global Command Palette (Ctrl/Cmd + K) */}
+      <CommandPalette
+        isOpen={isPaletteOpen}
+        onClose={() => setIsPaletteOpen(false)}
+        onOpenNoteModal={() => onOpenNoteModal?.()}
+        onOpenEvaluationModal={onOpenEvaluationModal}
       />
     </div>
   );

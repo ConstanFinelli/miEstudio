@@ -361,6 +361,7 @@ export const AiCopilotPane: React.FC<AiCopilotPaneProps> = ({
               }`}
             >
               <AiFlashcardsTab
+                materiaId={activeNote?.materiaId || activeMateriaId}
                 materialId={currentMaterialId || undefined}
                 hasContext={hasContext}
                 onInsertMarkdown={onInsertMarkdown}

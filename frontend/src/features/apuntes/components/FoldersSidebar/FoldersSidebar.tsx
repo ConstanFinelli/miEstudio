@@ -27,6 +27,7 @@ export const FoldersSidebar: React.FC<FoldersSidebarProps> = ({
   onSelectSubFolder,
   onOpenNoteModal,
   notes: propNotes,
+  onMoveNote,
 }) => {
   const { materias } = useMaterias();
   const { apuntes: hookNotes } = useApuntes();
@@ -181,6 +182,7 @@ export const FoldersSidebar: React.FC<FoldersSidebarProps> = ({
               onSetSelectedYear={onSelectYear}
               apuntes={apuntes}
               materias={materias}
+              onMoveNote={onMoveNote}
             />
           ))
         )}

@@ -9,6 +9,7 @@ import {
   ApprovalModalityChart,
   GradeDistributionChart,
   MilestonesTimeline,
+  StudyHoursChart,
 } from './components';
 import styles from './ProgresoView.module.css';
 
@@ -89,6 +90,9 @@ export const ProgresoView: React.FC = () => {
             <ApprovalModalityChart stats={modalidadesStats} />
             <GradeDistributionChart stats={distribucionNotas} />
           </div>
+
+          {/* 4b. Focused Study Hours (Pomodoro) */}
+          <StudyHoursChart />
 
           {/* 5. Milestones & Level Timeline */}
           <MilestonesTimeline hitos={hitosPorNivel} />

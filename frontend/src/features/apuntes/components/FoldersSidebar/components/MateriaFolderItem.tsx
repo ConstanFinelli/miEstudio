@@ -12,6 +12,7 @@ interface MateriaFolderItemProps {
   onSelectMateria: () => void;
   onSelectSubFolder: (subName: string | null) => void;
   apuntes: ApunteNota[];
+  onMoveNote?: (noteId: string, targetMateriaId?: string, targetCarpeta?: string) => void;
 }
 
 export const MateriaFolderItem: React.FC<MateriaFolderItemProps> = ({
@@ -21,7 +22,9 @@ export const MateriaFolderItem: React.FC<MateriaFolderItemProps> = ({
   onSelectMateria,
   onSelectSubFolder,
   apuntes,
+  onMoveNote,
 }) => {
+  const [dragOverTarget, setDragOverTarget] = React.useState<string | null>(null);
   const handleDownloadZip = (e: React.MouseEvent) => {
     e.stopPropagation();
     const folderNotes = apuntes.filter(
@@ -34,7 +37,27 @@ export const MateriaFolderItem: React.FC<MateriaFolderItemProps> = ({
     <div>
       <div
         className={`${styles.folderItem} ${isSelected ? styles.folderItemActive : ""}`}
+        style={
+          dragOverTarget === "__root__"
+            ? { borderColor: "var(--primary)", backgroundColor: "var(--primary-alpha)" }
+            : undefined
+        }
         onClick={onSelectMateria}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes("application/x-miestudio-note")) {
+            e.preventDefault();
+            setDragOverTarget("__root__");
+          }
+        }}
+        onDragLeave={() => setDragOverTarget((cur) => (cur === "__root__" ? null : cur))}
+        onDrop={(e) => {
+          const noteId = e.dataTransfer.getData("application/x-miestudio-note");
+          setDragOverTarget(null);
+          if (noteId && onMoveNote) {
+            e.preventDefault();
+            onMoveNote(noteId, folder.id, undefined);
+          }
+        }}
       >
         <div
           style={{
@@ -94,6 +117,25 @@ export const MateriaFolderItem: React.FC<MateriaFolderItemProps> = ({
                     ? "var(--text-primary)"
                     : undefined,
                 fontWeight: selectedSubFolder === sub.name ? 600 : undefined,
+                ...(dragOverTarget === sub.name
+                  ? { backgroundColor: "var(--primary-alpha)", color: "var(--primary)" }
+                  : {}),
+              }}
+              onDragOver={(e) => {
+                if (e.dataTransfer.types.includes("application/x-miestudio-note")) {
+                  e.preventDefault();
+                  setDragOverTarget(sub.name);
+                }
+              }}
+              onDragLeave={() => setDragOverTarget((cur) => (cur === sub.name ? null : cur))}
+              onDrop={(e) => {
+                e.stopPropagation();
+                const noteId = e.dataTransfer.getData("application/x-miestudio-note");
+                setDragOverTarget(null);
+                if (noteId && onMoveNote) {
+                  e.preventDefault();
+                  onMoveNote(noteId, folder.id, sub.name);
+                }
               }}
               onClick={(e) => {
                 e.stopPropagation();

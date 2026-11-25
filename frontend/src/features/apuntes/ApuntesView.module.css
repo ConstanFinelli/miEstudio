@@ -14,3 +14,43 @@
   background-color: var(--bg-canvas);
   min-width: 0;
 }
+
+.mobileTabBar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .container {
+    flex-direction: column;
+  }
+
+  .mobileTabBar {
+    display: flex;
+    gap: 4px;
+    padding: 6px 10px;
+    background-color: var(--surface-1);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .mobileTabBtn {
+    flex: 1;
+    padding: 6px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border-subtle);
+    background-color: var(--surface-2);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .mobileTabBtnActive {
+    background-color: var(--primary-alpha);
+    border-color: var(--primary-border);
+    color: var(--primary);
+  }
+
+  .mobileHidden {
+    display: none !important;
+  }
+}

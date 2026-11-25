@@ -1,15 +1,21 @@
-import React, { useState } from "react";
+import React, { useState, lazy, Suspense } from "react";
 import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { AppLayout } from "./components/layout/AppLayout";
-import { DashboardView } from "./features/dashboard/DashboardView";
-import { MateriasView } from "./features/materias/MateriasView";
-import { CalendarioView } from "./features/calendario/CalendarioView";
-import { HorariosView } from "./features/horarios";
-import { ApuntesView } from "./features/apuntes/ApuntesView";
-import { ProgresoView } from "./features/progreso";
-import { MallaCurricularView } from "./features/malla";
 import { LoginView, RegisterView, ForgotPasswordView, ResetPasswordView, VerifyEmailView } from "./features/auth";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
+
+const DashboardView = lazy(() => import("./features/dashboard/DashboardView"));
+const MateriasView = lazy(() => import("./features/materias/MateriasView"));
+const CalendarioView = lazy(() => import("./features/calendario/CalendarioView"));
+const HorariosView = lazy(() => import("./features/horarios/HorariosView"));
+const ApuntesView = lazy(() => import("./features/apuntes/ApuntesView"));
+const ProgresoView = lazy(() =>
+  import("./features/progreso/ProgresoView").then((m) => ({ default: m.ProgresoView }))
+);
+const MallaCurricularView = lazy(() =>
+  import("./features/malla/MallaCurricularView").then((m) => ({ default: m.MallaCurricularView }))
+);
+const FlashcardsView = lazy(() => import("./features/flashcards/FlashcardsView"));
 
 import {
   EvaluationModal,
@@ -88,60 +94,79 @@ export const App: React.FC = () => {
               <Toast message={toastMessage} />
 
               {/* Main Routed Views */}
-              <Routes>
-                <Route
-                  path="/"
-                  element={<Navigate to="/dashboard" replace />}
-                />
-                <Route path="/dashboard" element={<DashboardView />} />
-                <Route
-                  path="/materias"
-                  element={
-                    <MateriasView
-                      onOpenEvaluationModal={handleOpenEvaluationModal}
-                      onEditEvaluation={(evaluation) => {
-                        setEvaluationToEdit(evaluation);
-                        setEvaluationInitialMateriaId(evaluation.materiaId);
-                        setIsEvaluationModalOpen(true);
-                      }}
-                      onOpenMateriaModal={() => {
-                        setMateriaInitialEstado(undefined);
-                        setIsMateriaModalOpen(true);
-                      }}
-                      onOpenNoteModal={handleOpenNoteModal}
-                      onViewPdf={(title, url, cantPaginas, materialId, initialPage, isLeido) =>
-                        setActivePdf({ title, url, cantPaginas, materialId, initialPage, isLeido })
-                      }
-                    />
-                  }
-                />
-                <Route
-                  path="/plan-de-estudio"
-                  element={<MallaCurricularView />}
-                />
-                <Route path="/progreso" element={<ProgresoView />} />
-                <Route path="/horarios" element={<HorariosView />} />
-                <Route
-                  path="/calendario"
-                  element={
-                    <CalendarioView
-                      onOpenEvaluationModal={() => handleOpenEvaluationModal()}
-                    />
-                  }
-                />
-                <Route
-                  path="/apuntes"
-                  element={
-                    <ApuntesView
-                      onOpenNoteModal={handleOpenNoteModal}
-                    />
-                  }
-                />
-                <Route
-                  path="*"
-                  element={<Navigate to="/dashboard" replace />}
-                />
-              </Routes>
+              <Suspense
+                fallback={
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      height: "100%",
+                      color: "var(--text-muted)",
+                      fontSize: "13px",
+                      fontFamily: "var(--font-mono)",
+                    }}
+                  >
+                    Cargando módulo...
+                  </div>
+                }
+              >
+                <Routes>
+                  <Route
+                    path="/"
+                    element={<Navigate to="/dashboard" replace />}
+                  />
+                  <Route path="/dashboard" element={<DashboardView />} />
+                  <Route
+                    path="/materias"
+                    element={
+                      <MateriasView
+                        onOpenEvaluationModal={handleOpenEvaluationModal}
+                        onEditEvaluation={(evaluation) => {
+                          setEvaluationToEdit(evaluation);
+                          setEvaluationInitialMateriaId(evaluation.materiaId);
+                          setIsEvaluationModalOpen(true);
+                        }}
+                        onOpenMateriaModal={() => {
+                          setMateriaInitialEstado(undefined);
+                          setIsMateriaModalOpen(true);
+                        }}
+                        onOpenNoteModal={handleOpenNoteModal}
+                        onViewPdf={(title, url, cantPaginas, materialId, initialPage, isLeido) =>
+                          setActivePdf({ title, url, cantPaginas, materialId, initialPage, isLeido })
+                        }
+                      />
+                    }
+                  />
+                  <Route
+                    path="/plan-de-estudio"
+                    element={<MallaCurricularView />}
+                  />
+                  <Route path="/progreso" element={<ProgresoView />} />
+                  <Route path="/horarios" element={<HorariosView />} />
+                  <Route
+                    path="/calendario"
+                    element={
+                      <CalendarioView
+                        onOpenEvaluationModal={() => handleOpenEvaluationModal()}
+                      />
+                    }
+                  />
+                  <Route
+                    path="/apuntes"
+                    element={
+                      <ApuntesView
+                        onOpenNoteModal={handleOpenNoteModal}
+                      />
+                    }
+                  />
+                  <Route path="/repaso" element={<FlashcardsView />} />
+                  <Route
+                    path="*"
+                    element={<Navigate to="/dashboard" replace />}
+                  />
+                </Routes>
+              </Suspense>
 
               {/* Materia Modal (Registro de Cursada & Materias Aprobadas) */}
               <MateriaModal

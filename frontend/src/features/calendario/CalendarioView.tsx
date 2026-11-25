@@ -3,6 +3,7 @@ import styles from "./CalendarioView.module.css";
 import type { EventoCalendario, TipoEvento, InstanciaEvaluacion } from "../../types/academic";
 import { useCalendario, useEvaluaciones, useMaterias } from "../../hooks";
 import { useAuth } from "../../context/AuthContext";
+import { exportEventsToIcs } from "../../utils";
 import {
   CalendarTopNav,
   CalendarFiltersBar,
@@ -221,6 +222,7 @@ export const CalendarioView: React.FC<CalendarioViewProps> = ({
         onNextMonth={handleNextMonth}
         onToday={handleToday}
         onOpenEvaluationModal={onOpenEvaluationModal}
+        onExportIcs={() => exportEventsToIcs(combinedEvents)}
       />
 
       {/* 2. Filters Row with Career and Type filters */}

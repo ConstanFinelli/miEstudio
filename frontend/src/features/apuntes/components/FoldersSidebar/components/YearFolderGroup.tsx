@@ -19,6 +19,7 @@ interface YearFolderGroupProps {
   onSetSelectedYear?: (year: number | null) => void;
   apuntes: ApunteNota[];
   materias: Materia[];
+  onMoveNote?: (noteId: string, targetMateriaId?: string, targetCarpeta?: string) => void;
 }
 
 export const YearFolderGroup: React.FC<YearFolderGroupProps> = ({
@@ -34,6 +35,7 @@ export const YearFolderGroup: React.FC<YearFolderGroupProps> = ({
   onSetSelectedYear,
   apuntes,
   materias,
+  onMoveNote,
 }) => {
   const handleDownloadYearZip = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -122,6 +124,7 @@ export const YearFolderGroup: React.FC<YearFolderGroupProps> = ({
                 }}
                 onSelectSubFolder={onSelectSubFolder}
                 apuntes={apuntes}
+                onMoveNote={onMoveNote}
               />
             );
           })}

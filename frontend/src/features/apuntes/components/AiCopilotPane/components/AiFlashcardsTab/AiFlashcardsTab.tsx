@@ -11,16 +11,18 @@ import {
   Layers,
   Check
 } from 'lucide-react';
-import { aiService, type FlashcardItem } from '../../../../../../services';
+import { aiService, flashcardsService, type FlashcardItem } from '../../../../../../services';
 import { AiMarkdownRenderer } from '../AiMarkdownRenderer';
 
 interface AiFlashcardsTabProps {
+  materiaId?: string;
   materialId?: string;
   hasContext?: boolean;
   onInsertMarkdown?: (text: string) => void;
 }
 
 export const AiFlashcardsTab: React.FC<AiFlashcardsTabProps> = ({
+  materiaId,
   materialId,
   hasContext = true,
   onInsertMarkdown
@@ -33,6 +35,8 @@ export const AiFlashcardsTab: React.FC<AiFlashcardsTabProps> = ({
   const [isFlipped, setIsFlipped] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isInserted, setIsInserted] = useState(false);
+  const [isSavingSrs, setIsSavingSrs] = useState(false);
+  const [isSavedSrs, setIsSavedSrs] = useState(false);
 
   // Reset flip state when navigating
   const goToCard = (newIndex: number) => {
@@ -99,6 +103,29 @@ export const AiFlashcardsTab: React.FC<AiFlashcardsTabProps> = ({
     onInsertMarkdown(md);
     setIsInserted(true);
     setTimeout(() => setIsInserted(false), 2000);
+  };
+
+  const handleSaveToSrs = async () => {
+    if (!materiaId || cards.length === 0 || isSavingSrs) return;
+    try {
+      setIsSavingSrs(true);
+      await flashcardsService.createBatch({
+        materia_id: materiaId,
+        material_id: materialId,
+        cards: cards.map((c) => ({
+          frente: c.frente,
+          dorso: c.dorso,
+          dificultad: c.dificultad,
+          categoria: c.categoria,
+        })),
+      });
+      setIsSavedSrs(true);
+      setTimeout(() => setIsSavedSrs(false), 3000);
+    } catch (err: any) {
+      setError(err?.message || 'No se pudieron guardar las flashcards en tu mazo SRS.');
+    } finally {
+      setIsSavingSrs(false);
+    }
   };
 
   const getDifficultyClass = (d: string) => {
@@ -314,20 +341,41 @@ export const AiFlashcardsTab: React.FC<AiFlashcardsTabProps> = ({
             </button>
           </div>
 
-          {/* Insert Deck into note */}
-          {onInsertMarkdown && (
-            <button
-              className={`${styles.deckBtn} ${styles.insertDeckBtn} ${
-                isInserted ? styles.insertDeckBtnSuccess : ''
-              }`}
-              onClick={handleInsertAll}
-            >
-              {isInserted ? <Check size={12} /> : <FileDown size={12} />}
-              <span>
-                {isInserted ? '¡Flashcards insertadas!' : 'Insertar todas las Flashcards en apunte'}
-              </span>
-            </button>
-          )}
+          {/* Insert Deck into note & Save to SRS */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {materiaId && (
+              <button
+                type="button"
+                className={`${styles.deckBtn} ${styles.insertDeckBtn} ${
+                  isSavedSrs ? styles.insertDeckBtnSuccess : ''
+                }`}
+                onClick={handleSaveToSrs}
+                disabled={isSavingSrs}
+              >
+                {isSavedSrs ? <Check size={12} /> : <Layers size={12} />}
+                <span>
+                  {isSavingSrs
+                    ? 'Guardando en mazo...'
+                    : isSavedSrs
+                    ? '¡Guardadas en Repaso SRS!'
+                    : 'Guardar en Mazo SRS'}
+                </span>
+              </button>
+            )}
+            {onInsertMarkdown && (
+              <button
+                className={`${styles.deckBtn} ${styles.insertDeckBtn} ${
+                  isInserted ? styles.insertDeckBtnSuccess : ''
+                }`}
+                onClick={handleInsertAll}
+              >
+                {isInserted ? <Check size={12} /> : <FileDown size={12} />}
+                <span>
+                  {isInserted ? '¡Flashcards insertadas!' : 'Insertar todas las Flashcards en apunte'}
+                </span>
+              </button>
+            )}
+          </div>
         </div>
       )}
 

@@ -4,3 +4,4 @@ export { YearlyAverageChart } from './YearlyAverageChart/YearlyAverageChart';
 export { ApprovalModalityChart } from './ApprovalModalityChart/ApprovalModalityChart';
 export { GradeDistributionChart } from './GradeDistributionChart/GradeDistributionChart';
 export { MilestonesTimeline } from './MilestonesTimeline/MilestonesTimeline';
+export { StudyHoursChart } from './StudyHoursChart/StudyHoursChart';

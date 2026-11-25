@@ -11,3 +11,6 @@ export * from './horariosService';
 export * from './authService';
 export * from './carrerasService';
 export * from './aiService';
+export * from './flashcardsService';
+export * from './studyService';
+export * from './searchService';

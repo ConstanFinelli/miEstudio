@@ -175,6 +175,11 @@ export const NotesListSidebar: React.FC<NotesListSidebarProps> = ({
             return (
               <div
                 key={note.id}
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("application/x-miestudio-note", note.id);
+                  e.dataTransfer.effectAllowed = "move";
+                }}
                 className={`${styles.noteCard} ${isActive ? styles.noteCardActive : ""}`}
                 onClick={() => onSelectNote(note.id)}
               >

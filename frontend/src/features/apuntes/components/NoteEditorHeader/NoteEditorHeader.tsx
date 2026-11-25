@@ -38,6 +38,7 @@ interface NoteEditorHeaderProps {
   onDeleteNote?: (id: string, titulo: string) => void;
   onRenameNote?: (id: string, currentTitulo: string) => void;
   onToggleLeido?: () => void;
+  saveStatus?: "idle" | "saving" | "saved" | "error";
 }
 
 export const NoteEditorHeader: React.FC<NoteEditorHeaderProps> = ({
@@ -53,6 +54,7 @@ export const NoteEditorHeader: React.FC<NoteEditorHeaderProps> = ({
   onDeleteNote,
   onRenameNote,
   onToggleLeido,
+  saveStatus = "idle",
 }) => {
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
@@ -115,6 +117,32 @@ export const NoteEditorHeader: React.FC<NoteEditorHeaderProps> = ({
               <Pencil size={10} className={styles.pencilIcon} />
             </button>
           </>
+        )}
+        {hasActiveNote && saveStatus !== "idle" && (
+          <span
+            style={{
+              fontSize: "10px",
+              fontFamily: "var(--font-mono)",
+              padding: "1px 6px",
+              borderRadius: "4px",
+              marginLeft: "4px",
+              color:
+                saveStatus === "error"
+                  ? "var(--red)"
+                  : saveStatus === "saving"
+                  ? "var(--text-muted)"
+                  : "#10b981",
+              backgroundColor:
+                saveStatus === "saved" ? "rgba(16, 185, 129, 0.1)" : "var(--surface-2)",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {saveStatus === "saving"
+              ? "Guardando..."
+              : saveStatus === "saved"
+              ? "Guardado ✓"
+              : "Error al guardar"}
+          </span>
         )}
       </div>
 

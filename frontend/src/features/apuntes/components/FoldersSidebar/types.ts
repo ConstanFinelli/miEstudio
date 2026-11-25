@@ -34,4 +34,5 @@ export interface FoldersSidebarProps {
   onSelectSubFolder: (sub: string | null) => void;
   onOpenNoteModal?: (materiaId?: string) => void;
   notes?: ApunteNota[];
+  onMoveNote?: (noteId: string, targetMateriaId?: string, targetCarpeta?: string) => void;
 }

@@ -1,6 +1,6 @@
 import React from "react";
 import styles from "./CalendarTopNav.module.css";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Download } from "lucide-react";
 
 interface CalendarTopNavProps {
   currentDate: Date;
@@ -8,6 +8,7 @@ interface CalendarTopNavProps {
   onNextMonth: () => void;
   onToday: () => void;
   onOpenEvaluationModal: () => void;
+  onExportIcs?: () => void;
 }
 
 export const CalendarTopNav: React.FC<CalendarTopNavProps> = ({
@@ -16,6 +17,7 @@ export const CalendarTopNav: React.FC<CalendarTopNavProps> = ({
   onNextMonth,
   onToday,
   onOpenEvaluationModal,
+  onExportIcs,
 }) => {
   const monthName = currentDate.toLocaleDateString("es-AR", {
     month: "long",
@@ -48,7 +50,19 @@ export const CalendarTopNav: React.FC<CalendarTopNavProps> = ({
         </button>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+        {onExportIcs && (
+          <button
+            type="button"
+            className={styles.todayBtn}
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "7px 12px" }}
+            onClick={onExportIcs}
+            title="Descargar calendario en formato .ics para Google Calendar / Apple Calendar"
+          >
+            <Download size={13} />
+            <span>Exportar .ics</span>
+          </button>
+        )}
         <button className={styles.btnNewEvent} onClick={onOpenEvaluationModal}>
           <Plus size={14} />
           <span>Nueva Fecha / Examen</span>
