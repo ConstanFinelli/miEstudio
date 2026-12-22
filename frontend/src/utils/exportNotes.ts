@@ -3,6 +3,7 @@ import { jsPDF } from "jspdf";
 import html2canvas from "html2canvas";
 import katex from "katex";
 import type { ApunteNota } from "../types/academic";
+import { resolveMediaUrl } from "../services/apiClient";
 
 /**
  * Replaces illegal filename characters for safe filesystem saving
@@ -38,7 +39,7 @@ const renderInlineHtml = (text: string): string => {
       const match = seg.match(/^!\[(.*?)\]\((.*?)\)$/);
       if (match) {
         parts.push(
-          `<img src="${escapeHtml(match[2].trim())}" alt="${escapeHtml(
+          `<img src="${escapeHtml(resolveMediaUrl(match[2].trim()))}" alt="${escapeHtml(
             match[1].trim(),
           )}" class="note-inline-image" />`,
         );
@@ -205,7 +206,7 @@ export const renderMarkdownBodyHtml = (markdown: string): string => {
     const imgMatch = line.trim().match(/^!\[(.*?)\]\((.*?)\)$/);
     if (imgMatch) {
       const alt = imgMatch[1].trim();
-      const src = imgMatch[2].trim();
+      const src = resolveMediaUrl(imgMatch[2].trim());
       htmlParts.push(
         `<figure class="note-image-figure"><img src="${escapeHtml(
           src,

@@ -1,4 +1,4 @@
-import { apiClient } from "./apiClient";
+import { apiClient, resolveMediaUrl } from "./apiClient";
 import type { ApunteDTO } from "./types";
 import type { ApunteNota } from "../types/academic";
 import { apunteMapper } from "./mappers";
@@ -128,7 +128,7 @@ export const apuntesService = {
       const data = res.data || res;
       if (data && data.url) {
         return {
-          url: data.url,
+          url: resolveMediaUrl(data.url),
           key: data.key || '',
           filename: data.filename || file.name
         };

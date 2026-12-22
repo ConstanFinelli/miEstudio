@@ -7,6 +7,24 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 const FORCE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true';
 
+/**
+ * Resuelve URLs relativas del backend (ej. `/api/apuntes/imagenes/...`) al origen
+ * real de `VITE_API_URL` cuando el frontend y backend viven en dominios distintos
+ * (por ejemplo Vercel + Render).
+ */
+export function resolveMediaUrl(url: string): string {
+  if (!url) return url;
+  if (url.startsWith('/api/') && /^https?:\/\//i.test(API_BASE_URL)) {
+    try {
+      const origin = new URL(API_BASE_URL).origin;
+      return `${origin}${url}`;
+    } catch {
+      return url;
+    }
+  }
+  return url;
+}
+
 class ApiClient {
   private baseUrl: string;
   private refreshPromise: Promise<boolean> | null = null;

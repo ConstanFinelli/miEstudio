@@ -28,9 +28,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
 
-  // Network-first para endpoints de lectura offline (apuntes y materias)
+  // Network-first para endpoints de lectura offline (soporta API same-origin y cross-origin en Render)
   if (OFFLINE_API_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) {
     event.respondWith(
       fetch(request)
@@ -45,6 +44,8 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+
+  if (url.origin !== self.location.origin) return;
 
   // Ignorar otras llamadas a /api/
   if (url.pathname.startsWith('/api/')) return;

@@ -4,6 +4,7 @@ import { Flame, Check, Copy, FileText, Plus, Maximize2, ImageOff, X, Pencil } fr
 import katex from 'katex';
 import type { ApunteNota } from '../../../../types/academic';
 import { apuntesService } from '../../../../services/apuntesService';
+import { resolveMediaUrl } from '../../../../services/apiClient';
 
 interface NoteReaderContentProps {
   activeNote: ApunteNota | null;
@@ -30,7 +31,7 @@ const renderInline = (text: string): React.ReactNode => {
         parts.push(
           <img
             key={idx}
-            src={imgMatch[2].trim()}
+            src={resolveMediaUrl(imgMatch[2].trim())}
             alt={imgMatch[1].trim() || 'Imagen'}
             className={styles.inlineImage}
             title={imgMatch[1].trim()}
@@ -759,16 +760,17 @@ export const NoteReaderContent: React.FC<NoteReaderContentProps> = ({
                 ))}
               </ul>
             );
-          case 'image':
+          case 'image': {
+            const resolvedImageSrc = resolveMediaUrl(block.content);
             return (
               <figure key={idx} data-line={block.startLine} className={styles.imageFigure}>
                 <div className={styles.imageContainer}>
                   <img
-                    src={block.content}
+                    src={resolvedImageSrc}
                     alt={block.extra?.alt || 'Imagen de apunte'}
                     className={styles.noteImage}
                     loading="lazy"
-                    onClick={() => setZoomedImage({ src: block.content, alt: block.extra?.alt })}
+                    onClick={() => setZoomedImage({ src: resolvedImageSrc, alt: block.extra?.alt })}
                     onError={(e) => {
                       (e.currentTarget as HTMLElement).style.display = 'none';
                       const fallback = e.currentTarget.parentElement?.querySelector(`.${styles.imageErrorFallback}`) as HTMLElement;
@@ -782,7 +784,7 @@ export const NoteReaderContent: React.FC<NoteReaderContentProps> = ({
                   <button
                     type="button"
                     className={styles.imageZoomBtn}
-                    onClick={() => setZoomedImage({ src: block.content, alt: block.extra?.alt })}
+                    onClick={() => setZoomedImage({ src: resolvedImageSrc, alt: block.extra?.alt })}
                     title="Ver imagen en tamaño completo"
                   >
                     <Maximize2 size={13} />
@@ -795,6 +797,7 @@ export const NoteReaderContent: React.FC<NoteReaderContentProps> = ({
                 )}
               </figure>
             );
+          }
           case 'p':
           default:
             return (
