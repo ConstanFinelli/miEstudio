@@ -30,7 +30,7 @@ func NewRepository(db *gorm.DB) Repository {
 
 func (r *repository) GetByMateria(ctx context.Context, usuarioID string, materiaID string) ([]Evaluacion, error) {
 	var evaluaciones []Evaluacion
-	q := r.db.WithContext(ctx).Preload("Materia").Order("(fecha IS NULL) ASC, fecha ASC, created_at ASC")
+	q := r.db.WithContext(ctx).Preload("Materia").Order("CASE WHEN fecha IS NULL THEN 1 ELSE 0 END ASC, fecha ASC, created_at ASC")
 	if usuarioID != "" {
 		q = q.Where("usuario_id = ?", usuarioID)
 	}

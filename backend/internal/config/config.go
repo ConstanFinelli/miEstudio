@@ -15,6 +15,7 @@ type Config struct {
 	Env                 string
 	Port                string
 	DBDriver            string
+	DatabaseURL         string
 	DBUser              string
 	DBPassword          string
 	DBHost              string
@@ -60,11 +61,19 @@ func Load() *Config {
 
 	env := strings.ToLower(getEnv("ENV", "development"))
 	port := getEnv("PORT", "8080")
-	dbDriver := getEnv("DB_DRIVER", "mysql")
+	databaseURL := strings.TrimSpace(getEnv("DATABASE_URL", ""))
+	dbDriver := strings.ToLower(getEnv("DB_DRIVER", "mysql"))
+	if strings.HasPrefix(databaseURL, "postgres://") || strings.HasPrefix(databaseURL, "postgresql://") {
+		dbDriver = "postgres"
+	}
 	dbUser := getEnv("DB_USER", "miestudio")
 	dbPassword := getEnv("DB_PASSWORD", "miestudio123")
 	dbHost := getEnv("DB_HOST", "127.0.0.1")
-	dbPort := getEnv("DB_PORT", "3306")
+	defaultDBPort := "3306"
+	if dbDriver == "postgres" || dbDriver == "postgresql" {
+		defaultDBPort = "5432"
+	}
+	dbPort := getEnv("DB_PORT", defaultDBPort)
 	dbName := getEnv("DB_NAME", "miestudio")
 	dbTLS := strings.TrimSpace(getEnv("DB_TLS", ""))
 	storageDir := getEnv("STORAGE_DIR", "./uploads")
@@ -105,6 +114,7 @@ func Load() *Config {
 		Env:                 env,
 		Port:                port,
 		DBDriver:            dbDriver,
+		DatabaseURL:         databaseURL,
 		DBUser:              dbUser,
 		DBPassword:          dbPassword,
 		DBHost:              dbHost,
@@ -141,6 +151,18 @@ func (c *Config) GetMySQLDSN() string {
 		dsn += "&tls=" + c.DBTLS
 	}
 	return dsn
+}
+
+func (c *Config) GetPostgresDSN() string {
+	if c.DatabaseURL != "" {
+		return c.DatabaseURL
+	}
+	sslMode := "disable"
+	if c.DBTLS == "true" || c.DBTLS == "require" {
+		sslMode = "require"
+	}
+	return fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=%s TimeZone=America/Argentina/Buenos_Aires",
+		c.DBHost, c.DBUser, c.DBPassword, c.DBName, c.DBPort, sslMode)
 }
 
 func getEnv(key, defaultVal string) string {

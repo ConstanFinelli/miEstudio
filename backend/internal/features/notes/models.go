@@ -14,7 +14,7 @@ type Apunte struct {
 	Materia       *subjects.Materia `gorm:"foreignKey:MateriaID;references:ID;constraint:false" json:"materia,omitempty"`
 	MateriaNombre string            `gorm:"-" json:"materia_nombre,omitempty"`
 	Titulo        string            `gorm:"type:varchar(255);not null" json:"titulo"`
-	Contenido     string            `gorm:"type:longtext" json:"contenido"`
+	Contenido     string            `gorm:"type:text" json:"contenido"`
 	Carpeta       string            `gorm:"type:varchar(100);default:'General'" json:"carpeta"`
 	Resumen       string            `gorm:"type:text" json:"resumen"`
 	Etiquetas     string            `gorm:"type:text" json:"-"` // Almacenado como JSON string en DB

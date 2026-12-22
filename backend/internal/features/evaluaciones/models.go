@@ -15,7 +15,7 @@ type Evaluacion struct {
 	Materia       *subjects.Materia `gorm:"foreignKey:MateriaID;references:ID;constraint:false" json:"materia,omitempty"`
 	Titulo        string            `gorm:"type:varchar(255);not null" json:"titulo"`
 	Tipo          string            `gorm:"type:varchar(30);not null;default:'PARCIAL'" json:"tipo"`
-	Fecha         *time.Time        `gorm:"type:datetime(3)" json:"fecha"`
+	Fecha         *time.Time        `json:"fecha"`
 	Horario       string            `gorm:"type:varchar(20);default:'09:00'" json:"horario"`
 	Nota          *float64          `json:"nota"`
 	Peso          int               `gorm:"default:100" json:"peso"`
