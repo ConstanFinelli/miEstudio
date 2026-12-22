@@ -32,7 +32,9 @@ pnpm-debug.log*
 uploads/
 **/uploads/*
 !**/uploads/.gitkeep
-**/data/*
-!**/data/.gitkeep
+/data/*
+!/data/.gitkeep
+backend/data/*
+!backend/data/.gitkeep
 *.sql
 
